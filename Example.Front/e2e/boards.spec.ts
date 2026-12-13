@@ -50,7 +50,9 @@ test("a server event refreshes only the subscribed board", async ({ page }) => {
 	await page.goto("/");
 	await expect.poll(() => !!socket).toBe(true);
 	await expect(page.getByText("Before")).toBeVisible();
+	await page.getByRole("button", { name: /My tasks/ }).click();
 	await expect(page.getByText("Personal", { exact: true })).toBeVisible();
+	await page.getByRole("button", { name: /Shared/ }).click();
 	socket!.send(JSON.stringify({ type: 3, invocationId: subscribed }) + "\x1e");
 	await expect.poll(() => privateReads).toBeGreaterThanOrEqual(2);
 	const initialReads = privateReads;
@@ -70,11 +72,12 @@ test("the public filter persists independently from the private board", async ({
 		});
 	});
 	await page.goto("/");
-	await expect(page.getByText("Shared task")).toBeVisible();
+	await expect(page.getByText("Shared task", { exact: true })).toBeVisible();
 	await page.getByRole("button", { name: "Hide completed tasks" }).first().click();
 	await expect(page.getByText("Every task is done.")).toBeVisible();
 	await page.reload();
 	await expect(page.getByText("Every task is done.")).toBeVisible();
+	await page.getByRole("button", { name: /My tasks/ }).click();
 	await expect(page.getByText("Private task")).toBeVisible();
-	await expect(page.getByText("Shared task")).toHaveCount(0);
+	await expect(page.getByText("Shared task", { exact: true })).toHaveCount(0);
 });

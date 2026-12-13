@@ -30,7 +30,7 @@ const components: Components<Theme> = {
 };
 
 /**
- * One theme, two color schemes (MUI CSS variables): "lichen" by day, "pine" by night.
+ * One theme, two color schemes (MUI CSS variables): light and dark.
  * The board surfaces use the matching tokens of index.scss. The active scheme is chosen with useColorScheme() and persisted by MUI.
  */
 export const theme = createTheme({
@@ -40,21 +40,21 @@ export const theme = createTheme({
 	colorSchemes: {
 		light: {
 			palette: {
-				primary: { main: "#17332D", contrastText: "#F4F6F1" },
-				secondary: { main: "#E8B21F", contrastText: "#17332D" },
+				primary: { main: "#4942C6", contrastText: "#FFFFFF" },
+				secondary: { main: "#BDBAFF", contrastText: "#202640" },
 				error: { main: "#B42343" },
-				background: { default: "#E9ECE4", paper: "#F7F8F4" },
-				text: { primary: "#17332D", secondary: "#56706A" },
+				background: { default: "#F3F5FB", paper: "#FFFFFF" },
+				text: { primary: "#202640", secondary: "#59627A" },
 				divider: "rgba(23, 51, 45, 0.14)",
 			},
 		},
 		dark: {
 			palette: {
-				primary: { main: "#A9D3C2", contrastText: "#0F1A17" },
-				secondary: { main: "#F0C24A", contrastText: "#0F1A17" },
+				primary: { main: "#BDBAFF", contrastText: "#161929" },
+				secondary: { main: "#F0C24A", contrastText: "#161929" },
 				error: { main: "#F07A8E" },
-				background: { default: "#0F1A17", paper: "#15241F" },
-				text: { primary: "#E2EAE0", secondary: "#93A99F" },
+				background: { default: "#161929", paper: "#202538" },
+				text: { primary: "#F5F6FF", secondary: "#B7BFD6" },
 				divider: "rgba(226, 234, 224, 0.14)",
 			},
 		},

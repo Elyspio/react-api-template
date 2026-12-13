@@ -8,7 +8,7 @@ import { Workspace } from "./Workspace";
 
 const liveText: Record<LiveStatus, string> = {
 	connecting: "Connecting to live updates",
-	live: "Live updates on",
+	live: "Live",
 	offline: "Live updates paused, retrying",
 };
 
@@ -27,18 +27,18 @@ function Application() {
 		<div className="Application">
 			<header className="Masthead">
 				<div className="Masthead-title">
-					<h1>Task boards</h1>
-					{userName && <p>Signed in as {userName}</p>}
+					<h1>
+						<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+							<rect width="32" height="32" rx="10" fill="var(--accent)" />
+							<path d="m7 16 6 6 12-13" stroke="var(--sheet)" fill="none" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+						</svg>
+						Tasks
+					</h1>
+					{userName && <p>{userName}</p>}
 				</div>
 
 				<div className="Masthead-status">
 					<output className={`Live Live--${live}`}>{liveText[live]}</output>
-					{version && (
-						<span className="Stamp" title="Version served to you">
-							<span className="Stamp-label">Build</span>
-							<span className="Stamp-value">{version}</span>
-						</span>
-					)}
 				</div>
 
 				<div className="Masthead-actions">
@@ -54,6 +54,7 @@ function Application() {
 			</header>
 
 			<Workspace />
+			{version && <footer className="Version">Build {version}</footer>}
 		</div>
 	);
 }

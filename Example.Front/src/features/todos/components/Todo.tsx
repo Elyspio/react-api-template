@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { type Board, type BoardState, usePublicBoard, useUserBoard } from "@/features/todos/queries/useBoard";
+import { type Board, type BoardState, usePublicBoard } from "@/features/todos/queries/useBoard";
 import { usePreferences } from "@/features/todos/preferences.store";
 import { todoSchema } from "../todo.schema";
 import { TodoItem } from "./TodoItem";
@@ -11,14 +11,9 @@ export function PublicBoard() {
 	return <TodoBoard mode={"public"} board={usePublicBoard()} />;
 }
 
-/** Todos of the connected user. */
-export function UserBoard() {
-	return <TodoBoard mode={"user"} board={useUserBoard()} />;
-}
-
 const copy: Record<Board, { title: string; description: string }> = {
-	public: { title: "Shared", description: "Everyone signed in sees and edits these tasks." },
-	user: { title: "Yours", description: "Only you can see these." },
+	public: { title: "Shared tasks", description: "Everyone signed in sees and edits these tasks." },
+	user: { title: "My tasks", description: "Only you can see these." },
 };
 
 /** Above this count the progress is a plain bar, below it one segment per task. */
@@ -29,7 +24,7 @@ type TodoBoardProps = {
 	board: BoardState;
 };
 
-function TodoBoard({ mode, board }: TodoBoardProps) {
+export function TodoBoard({ mode, board }: TodoBoardProps) {
 	const todos = board.todos.data ?? [];
 	const hideCompleted = usePreferences((state) => state.hideCompleted[mode]);
 	const toggleHideCompleted = usePreferences((state) => state.toggleHideCompleted);
@@ -67,9 +62,7 @@ function TodoBoard({ mode, board }: TodoBoardProps) {
 					<p>{description}</p>
 				</div>
 				<p className="Board-count">
-					{todos.length === 0 ? (
-						"Empty"
-					) : (
+					{todos.length === 0 ? null : (
 						<>
 							<strong>{doneCount}</strong> of {todos.length} done
 						</>
@@ -93,7 +86,8 @@ function TodoBoard({ mode, board }: TodoBoardProps) {
 				</label>
 				<input
 					id={inputId}
-					placeholder="Write a task"
+					readOnly={busy}
+					placeholder={mode === "public" ? "Add a shared task" : "Add a private task"}
 					autoComplete="off"
 					aria-invalid={!!errors.label}
 					aria-describedby={errors.label ? `${inputId}-error` : undefined}
@@ -115,17 +109,23 @@ function TodoBoard({ mode, board }: TodoBoardProps) {
 				))}
 			</ul>
 
-			{visibleTodos.length === 0 && !board.todos.isPending && (
+			{board.todos.isPending && <output>Loading tasks…</output>}
+			{board.todos.isError && (
+				<p role="alert">
+					Couldn’t refresh tasks. <button onClick={() => void board.todos.refetch()}>Try again</button>
+				</p>
+			)}
+			{visibleTodos.length === 0 && board.todos.isSuccess && (
 				<div className="Board-empty">
 					<p>{todos.length === 0 ? "No tasks yet." : "Every task is done."}</p>
-					<p>{todos.length === 0 ? "Add the first one above." : "Show done tasks to see them again."}</p>
+					<p>{todos.length === 0 ? "Type a task above and press Enter." : "Show completed tasks to reopen one."}</p>
 				</div>
 			)}
 
 			{doneCount > 0 && (
 				<footer className="Board-footer">
 					<button type="button" aria-pressed={hideCompleted} aria-label="Hide completed tasks" onClick={() => toggleHideCompleted(mode)}>
-						{hideCompleted ? `Show ${doneCount} done` : "Hide done tasks"}
+						{hideCompleted ? `Show ${doneCount} done` : "Hide completed tasks"}
 					</button>
 				</footer>
 			)}

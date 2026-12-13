@@ -1,39 +1,55 @@
 @import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400..700&display=swap");
 
-// Surface tokens of the boards. Same values as the MUI palette in app/theme.ts.
 :root {
-	--ground: #e9ece4;
-	--sheet: #f7f8f4;
-	--ink: #17332d;
-	--muted: #56706a;
-	--rule: rgba(23, 51, 45, 0.14);
-	--marigold: #e8b21f;
+	--ground: #f3f5fb;
+	--sheet: #fff;
+	--ink: #202640;
+	--muted: #59627a;
+	--accent: #4942c6;
+	--tint: #e4e3ff;
+	--rule: #dfe3ef;
+	--success: #167465;
 	--alert: #b42343;
-	--focus: #17332d;
-
-	// The personal board is the inverted notebook
-	--notebook: #17332d;
-	--notebook-ink: #eef1ea;
-	--notebook-muted: #a7bcb3;
-	--notebook-rule: rgba(238, 241, 234, 0.16);
+	--focus: var(--accent);
 }
-
 :root.dark {
-	--ground: #0f1a17;
-	--sheet: #15241f;
-	--ink: #e2eae0;
-	--muted: #93a99f;
-	--rule: rgba(226, 234, 224, 0.14);
-	--marigold: #f0c24a;
-	--alert: #f07a8e;
-	--focus: #f0c24a;
-
-	--notebook: #24433b;
-	--notebook-ink: #f1f5ef;
-	--notebook-muted: #b2c6bd;
-	--notebook-rule: rgba(241, 245, 239, 0.16);
+	--ground: #161929;
+	--sheet: #202538;
+	--ink: #f5f6ff;
+	--muted: #b7bfd6;
+	--accent: #bdbaff;
+	--tint: #33355a;
+	--rule: #40465d;
+	--success: #76dabb;
+	--alert: #ff9daf;
 }
-
+button,
+input {
+	font: inherit;
+	color: inherit;
+}
+button,
+summary {
+	cursor: pointer;
+}
+button {
+	border: none;
+	background: none;
+}
+button:disabled {
+	cursor: wait;
+	opacity: 0.65;
+}
+h1,
+h2,
+p {
+	margin: 0;
+}
+h1,
+h2 {
+	font-family: "Bricolage Grotesque", "Segoe UI", sans-serif;
+	letter-spacing: -0.04em;
+}
 *,
 *::before,
 *::after {

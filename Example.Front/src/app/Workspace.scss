@@ -1,16 +1,67 @@
 .Workspace {
 	display: grid;
-	grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	grid-template-rows: auto auto 1fr;
+	grid-template-columns: minmax(190px, 23%) minmax(0, 1fr);
+	gap: 20px clamp(24px, 5vw, 70px);
 	align-items: start;
-	gap: 1.5rem;
-
-	> .Joke {
-		grid-column: 1 / -1;
-	}
 }
-
-@media (max-width: 960px) {
+.Workspace nav {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.Workspace nav button {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-weight: 600;
+	min-height: 50px;
+	padding: 0 14px;
+	border-radius: 12px;
+}
+.Workspace nav button[aria-pressed="false"]:hover {
+	background: var(--sheet);
+}
+.Workspace nav [aria-pressed="true"] {
+	color: var(--accent);
+	background: var(--tint);
+}
+.Workspace nav span {
+	margin-left: auto;
+	font-size: 14px;
+	font-variant-numeric: tabular-nums;
+}
+.Workspace details {
+	grid-column: 1;
+	grid-row: 2;
+	color: var(--muted);
+	font-size: 14px;
+	overflow-wrap: anywhere;
+}
+.Workspace summary {
+	padding: 12px;
+	border-top: 1px solid var(--rule);
+}
+.Lists {
+	grid-row: 1/4;
+	grid-column: 2;
+}
+@media (max-width: 720px) {
 	.Workspace {
-		grid-template-columns: minmax(0, 1fr);
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.Workspace nav {
+		flex-direction: row;
+	}
+	.Workspace nav button {
+		flex: 1;
+		gap: 6px;
+		padding: 0 8px;
+		font-size: 15px;
+	}
+	.Workspace nav svg {
+		width: 20px;
 	}
 }
