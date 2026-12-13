@@ -10,11 +10,11 @@ $tags = @('--set-string', "image.tag=$candidate")
 helm lint $chart --strict --namespace prod @tags
 if ($LASTEXITCODE) { throw 'Helm lint failed.' }
 
-$direct = helm template sample $chart -n prod @tags --set ingress.previewAddress=10.0.1.124 --set ingress.proxySourceCidr=10.0.0.20/32
+$direct = helm template sample $chart -n prod @tags --set ingress.previewAddress=192.0.2.124 --set ingress.proxySourceCidr=192.0.2.20/32
 if ($LASTEXITCODE -or ($direct -match '^kind: Ingress$').Count -ne 1 -or
     !($direct -join "`n").Contains('allocateLoadBalancerNodePorts: false') -or
-    !($direct -join "`n").Contains('10.0.0.20/32')) { throw 'Private route is not restricted to the proxy.' }
-helm template sample $chart -n prod @tags --set ingress.previewAddress=10.0.1.124 2>&1 | Out-Null
+    !($direct -join "`n").Contains('192.0.2.20/32')) { throw 'Private route is not restricted to the proxy.' }
+helm template sample $chart -n prod @tags --set ingress.previewAddress=192.0.2.124 2>&1 | Out-Null
 if (!$LASTEXITCODE) { throw 'Accepted a private route with no proxy filter.' }
 
 function Assert-ReleaseRejected([scriptblock] $Run, [string] $Reason) {
@@ -45,7 +45,7 @@ try {
     $site = Join-Path $dir 'values.yaml'
     $deploy = Join-Path $fixture 'Deploy.ps1'
     '{"image":{"tag":""}}' | Set-Content -LiteralPath $file
-    "ingress: {host: monitor.llm.elyspio.fr}`nkeycloak: {url: https://auth.elyspio.fr}" | Set-Content -LiteralPath $site
+    "ingress: {host: app.example.org}`nkeycloak: {url: https://auth.example.org}" | Set-Content -LiteralPath $site
     foreach ($bad in 'latest', '2026.02.29.0830', '2026.12.13.2400', '2026.1.13.0930') {
         Assert-ReleaseRejected { & $deploy -Action Bootstrap -Tag $bad -RenderOnly } 'Use an existing calendar'
     }
@@ -64,7 +64,7 @@ try {
     foreach ($item in @('activeService: react-api-template-active','previewService: react-api-template-preview',
         'autoPromotionEnabled: false','previewReplicaCount: 1','scaleDownDelaySeconds: 60',
         'Hangfire__RoleFile, value: /var/run/rollout/role', "metadata.labels['rollout-role']", 'topologySpreadConstraints:',
-        "react-api-template:$candidate", ('Frontend__Version, value: "{0}"' -f $candidate), 'https://monitor.llm.elyspio.fr')) {
+        "react-api-template:$candidate", ('Frontend__Version, value: "{0}"' -f $candidate), 'https://app.example.org')) {
         if (!$web[0].Contains($item)) { throw "Rollout is missing $item" }
     }
     foreach ($lane in 'active','preview') {
@@ -72,7 +72,7 @@ try {
         $ingress = ($docs -match 'kind: Ingress' -match "name: react-api-template-$lane\s")
         $service = ($docs -match 'kind: Service' -match "name: react-api-template-$lane\s")
         if ($ingress.Count -ne 1 -or $service.Count -ne 1 -or !$service[0].Contains('app.kubernetes.io/component: web') -or
-            !$ingress[0].Contains('host: "monitor.llm.elyspio.fr"') -or !$ingress[0].Contains(('router.entrypoints: "{0}"' -f $entry)) -or
+            !$ingress[0].Contains('host: "app.example.org"') -or !$ingress[0].Contains(('router.entrypoints: "{0}"' -f $entry)) -or
             !$ingress[0].Contains("service:`n                name: react-api-template-$lane`n")) { throw "Invalid route: $lane" }
     }
     & $deploy -Tag $candidate

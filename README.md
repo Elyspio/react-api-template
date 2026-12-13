@@ -22,11 +22,7 @@ This repository is designed to bootstrap a production-minded app quickly, with a
 - [SignalR, SSE and reliable catch-up for messaging](docs/temps-reel.md)
 - [C# 15 unions and discriminated transport DTOs](docs/unions-et-dto.md)
 
-[Interactive Blue/Green guide](docs/helm-manuel.html) · [Deployment runbook](docs/helm-manuel.md)
-
-Run `./Deployment/Test-Deployment.ps1` for offline checks. The Helm chart targets only `prod`. Set the shared hostname, registry and Keycloak URL in [site values](Deployment/environments/prod/values.yaml). Review the [Argo CD application](Deployment/argocd/application.yaml) and follow the runbook before the first sync. Argo Rollouts immediately activates the first release. Only subsequent revisions pause for approval.
-
-Forgejo builds, tests and scans the combined image. In the private delivery repository, `./Deployment/Deploy.ps1 -Action Candidate -Tag 2026.12.13.1430` prepares a Git change after bootstrap. Push the reviewed release file to let Argo CD sync. Only LAN/VPN traffic goes through HAProxy to preview. Promote with the Rollouts plugin after validation. Hangfire runs inside active API pods when enabled by appsettings. The authenticated SignalR hub at `/api/hubs/todos` uses Redis for cross-instance delivery.
+[Deployment guide](docs/deployment.md) · [Helm chart](Deployment/helm)
 
 The API and application contracts use Guid. The Mongo adapter preserves the existing ObjectId storage and public URLs for todos. New entity types need their own ID mapping inside the adapter.
 
@@ -43,7 +39,7 @@ The API and application contracts use Guid. The Mongo adapter preserves the exis
 | Orchestration | Aspire 17 AppHost |
 | Background processing | Hangfire.AspNetCore and Hangfire.Mongo |
 | Real-time | SignalR, Redis, TanStack Query |
-| Build/Deploy | Manual .NET SDK container publishing, Helm / Argo CD / Argo Rollouts / HAProxy / Traefik or Docker Compose |
+| Build/Deploy | Manual .NET SDK container publishing, Helm / Argo CD / Argo Rollouts / HAProxy / Traefik |
 
 ## Monorepo Structure
 
@@ -68,7 +64,7 @@ The API and application contracts use Guid. The Mongo adapter preserves the exis
 |
 |- Example.AppHost/        # Aspire orchestrator (frontend + api + mongo + redis + keycloak)
 |
-`- Deployment/             # Deployment assets (docker compose + runtime config)
+`- Deployment/             # Deployment assets (Helm, Argo CD example and release scripts)
 ```
 
 ## Architecture
@@ -193,7 +189,7 @@ From `Example.Front/`:
 
 ## Deployment
 
-See the [interactive deployment guide](docs/helm-manuel.html) or the [runbook](docs/helm-manuel.md). The demo uses a single Kubernetes namespace for the application, Keycloak SSO, Helm, Forgejo and Argo Rollouts. The production overlay targets the real demo. Replace the site and repository settings for a new application.
+This public template is exported after successful checks on the internal repository. [Configure your own registry, identity provider and Kubernetes deployment](docs/deployment.md). CI and production settings stay private.
 
 ## Requirements
 

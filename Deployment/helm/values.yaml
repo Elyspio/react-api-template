@@ -2,7 +2,7 @@ replicaCount: 2
 requireSite: false
 requireLogin: true
 image:
-  repository: registry.elylan/elyspio/react-api-template
+  repository: registry.example.invalid/team/react-api-template
   tag: ""
 imagePullSecrets:
   - regcred
@@ -15,7 +15,7 @@ ingress:
   # Optional private MetalLB address instead of a second Traefik entrypoint.
   previewAddress: ""
   proxySourceCidr: ""
-  # HAProxy terminates HTTPS in Elylan. Set true only for HTTPS to Traefik.
+  # HAProxy terminates HTTPS. Set true only for HTTPS to Traefik.
   tls: false
   tlsSecret: ""
 keycloak:

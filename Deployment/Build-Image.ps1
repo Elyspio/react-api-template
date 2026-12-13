@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][string] $Tag,
     [ValidatePattern('^[a-z0-9][a-z0-9.:-]*(/[a-z0-9._-]+)+$')]
-    [string] $Repository = 'registry.elylan/elyspio/react-api-demo',
+    [string] $Repository = 'registry.example.invalid/team/react-api-template',
     [switch] $Push
 )
 Set-StrictMode -Version Latest

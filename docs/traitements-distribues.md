@@ -4,7 +4,7 @@ Note de décision du 11 décembre 2026 pour le template MongoDB, Aspire et Redis
 
 ## Décision du 12 décembre 2026
 
-Le template embarque désormais Hangfire avec stockage MongoDB. Les options ci-dessous restent une comparaison pour les besoins futurs. Voir le [guide de déploiement](forgejo-kubernetes.md).
+Le template embarque désormais Hangfire avec stockage MongoDB. Les options ci-dessous restent une comparaison pour les besoins futurs. Voir le [guide de déploiement](deployment.md).
 
 ## Quel problème veut-on résoudre ?
 

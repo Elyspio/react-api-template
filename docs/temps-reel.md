@@ -4,7 +4,7 @@ Note de conception du 11 décembre 2026. Les scénarios chiffrés sont des calcu
 
 ## Implémentation du 12 décembre 2026
 
-Pour les petites listes de tâches, le [template](forgejo-kubernetes.md) utilise SignalR avec invalidation ciblée et relecture HTTP. La stratégie hybride ci-dessous vise une messagerie à plus grand volume. Elle reste à mesurer.
+Pour les petites listes de tâches, le [template](deployment.md) utilise SignalR avec invalidation ciblée et relecture HTTP. La stratégie hybride ci-dessous vise une messagerie à plus grand volume. Elle reste à mesurer.
 
 ## Choix proposé
 
