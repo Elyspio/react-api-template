@@ -1,107 +1,354 @@
-.TodoPanel {
-	height: 100%;
-	box-shadow: var(--shadow-soft);
-}
+// A board reads its colors from local tokens, so the personal notebook only swaps them
+.Board {
+	--surface: var(--sheet);
+	--text: var(--ink);
+	--text-muted: var(--muted);
+	--line: var(--rule);
 
-.TodoPanel-content {
-	height: 100%;
 	display: flex;
 	flex-direction: column;
-	gap: 0.95rem;
-	padding: 1.15rem 1.2rem !important;
-}
-
-.TodoPanel-header {
-	display: flex;
-	justify-content: space-between;
-	align-items: flex-start;
 	gap: 1rem;
+	padding: 1.5rem 1.5rem 1.25rem;
+	background: var(--surface);
+	color: var(--text);
+	border: 1px solid var(--line);
+	border-radius: 6px;
+
+	&--user {
+		--surface: var(--notebook);
+		--text: var(--notebook-ink);
+		--text-muted: var(--notebook-muted);
+		--line: var(--notebook-rule);
+		--focus: var(--marigold);
+
+		border-color: transparent;
+		border-radius: 6px 18px 6px 6px;
+	}
 }
 
-.TodoPanel-headline {
-	max-width: 36rem;
-}
-
-.TodoPanel-kicker {
-	letter-spacing: 0.12em;
-	opacity: 0.72;
-}
-
-.TodoPanel-metrics {
-	flex-shrink: 0;
+.Board-header {
+	display: flex;
 	align-items: flex-end;
-}
-
-.TodoPanel-progress {
-	height: 0.5rem !important;
-	border-radius: 99px;
-}
-
-.TodoPanel-list {
-	display: flex;
-	flex-direction: column;
-}
-
-.TodoPanel-empty {
-	display: flex;
-	flex-direction: column;
-	gap: 0.25rem;
-	align-items: center;
-	justify-content: center;
-	text-align: center;
-	min-height: 7rem;
-	padding-block: 1.2rem;
-}
-
-.TodoRow {
-	display: flex;
 	justify-content: space-between;
+	gap: 1rem;
+
+	h2 {
+		margin: 0;
+		font-family: "Bricolage Grotesque", sans-serif;
+		font-size: 2rem;
+		font-weight: 740;
+		font-variation-settings:
+			"wdth" 82,
+			"opsz" 72;
+		line-height: 1;
+		letter-spacing: -0.025em;
+	}
+
+	p {
+		margin: 0.35rem 0 0;
+		color: var(--text-muted);
+		font-size: 0.9375rem;
+	}
+}
+
+.Board-count {
+	flex-shrink: 0;
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+
+	strong {
+		font-family: "Bricolage Grotesque", sans-serif;
+		font-size: 1.5rem;
+		font-weight: 740;
+		color: var(--text);
+	}
+}
+
+// One segment per task: done segments fill with marigold from the left
+.Progress {
+	display: flex;
+	gap: 3px;
+	height: 6px;
+
+	> span {
+		flex: 1;
+		border-radius: 1px;
+		background: var(--line);
+		transition: background-color 200ms ease;
+
+		&.is-done {
+			background: var(--marigold);
+		}
+	}
+
+	&--bar {
+		background: var(--line);
+		border-radius: 1px;
+	}
+}
+
+.Progress-fill {
+	flex: none !important;
+	background: var(--marigold) !important;
+	transition: width 200ms ease;
+}
+
+.Board-add {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 0.5rem;
+
+	input {
+		min-width: 0;
+		padding: 0.7rem 0.85rem;
+		font: inherit;
+		color: var(--text);
+		background: transparent;
+		border: 1.5px solid var(--line);
+		border-radius: 6px;
+
+		&::placeholder {
+			color: var(--text-muted);
+			opacity: 0.85;
+		}
+
+		&:hover {
+			border-color: var(--text-muted);
+		}
+
+		&:focus-visible {
+			outline: none;
+			border-color: var(--focus);
+			box-shadow: 0 0 0 1px var(--focus);
+		}
+
+		&[aria-invalid="true"] {
+			border-color: var(--alert);
+		}
+	}
+
+	button {
+		padding: 0 1.1rem;
+		font: inherit;
+		font-weight: 600;
+		color: var(--surface);
+		background: var(--text);
+		border: 0;
+		border-radius: 6px;
+		cursor: pointer;
+
+		&:disabled {
+			opacity: 0.5;
+			cursor: progress;
+		}
+	}
+}
+
+.Board-error {
+	grid-column: 1 / -1;
+	margin: 0;
+	color: var(--alert);
+	font-size: 0.875rem;
+}
+
+.Board--user .Board-error {
+	color: var(--marigold);
+}
+
+.Board-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.Task {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
-	gap: 0.65rem;
-	padding: 0.5rem 0.15rem 0.55rem;
-	border-bottom: 1px solid rgba(128, 160, 205, 0.18);
+	gap: 0.85rem;
+	padding: 0.6rem 0;
+	border-bottom: 1px solid var(--line);
+
+	&:last-child {
+		border-bottom: 0;
+	}
 }
 
-.TodoRow-checked .TodoRow-label {
-	text-decoration: line-through;
-	opacity: 0.72;
+.Task-check {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 1.6rem;
+	height: 1.6rem;
+	padding: 0;
+	background: transparent;
+	border: 2px solid var(--text-muted);
+	border-radius: 50%;
+	cursor: pointer;
+
+	svg {
+		width: 1rem;
+		height: 1rem;
+		fill: none;
+		stroke: var(--text);
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 22;
+		stroke-dashoffset: 22;
+	}
+
+	input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+	}
+
+	&:hover {
+		border-color: var(--text);
+	}
+
+	&:has(input:focus-visible) {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
 }
 
-.TodoRow-last {
-	border-bottom: 0;
-	padding-bottom: 0.2rem;
+// Checking draws the tick, like a pen stroke
+.Task.is-done .Task-check {
+	background: var(--marigold);
+	border-color: var(--marigold);
+
+	svg {
+		stroke: #17332d;
+		stroke-dashoffset: 0;
+		transition: stroke-dashoffset 260ms cubic-bezier(0.6, 0, 0.3, 1);
+	}
 }
 
-.TodoRow-main {
+.Task-text {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
 	min-width: 0;
 }
 
-.TodoRow-label {
-	font-weight: 500;
-	word-break: break-word;
+.Task-label {
+	overflow-wrap: anywhere;
+	line-height: 1.4;
 }
 
-.TodoRow-meta {
-	font-size: 0.78rem !important;
+.Task.is-done .Task-label {
+	color: var(--text-muted);
+	text-decoration: line-through;
+	text-decoration-thickness: 1.5px;
 }
 
-@media (max-width: 900px) {
-	.TodoPanel-content {
-		padding: 1rem 0.9rem !important;
+.Task-meta {
+	font-size: 0.8125rem;
+	color: var(--text-muted);
+}
+
+.Task-delete {
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 6px;
+	color: var(--text-muted);
+	cursor: pointer;
+
+	svg {
+		width: 1rem;
+		height: 1rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
 	}
 
-	.TodoPanel-header {
+	&:hover {
+		color: var(--alert);
+		background: var(--line);
+	}
+}
+
+.Board--user .Task-delete:hover {
+	color: var(--marigold);
+}
+
+// Hidden until the row is hovered or focused, on devices that can hover
+@media (hover: hover) {
+	.Task-delete {
+		opacity: 0;
+	}
+
+	.Task:hover .Task-delete,
+	.Task-delete:focus-visible {
+		opacity: 1;
+	}
+}
+
+.Board-empty {
+	padding: 1.25rem 0 0.5rem;
+
+	p {
+		margin: 0;
+	}
+
+	p + p {
+		margin-top: 0.25rem;
+		color: var(--text-muted);
+		font-size: 0.9375rem;
+	}
+}
+
+.Board-footer button {
+	padding: 0.25rem 0;
+	font: inherit;
+	font-size: 0.875rem;
+	color: var(--text-muted);
+	background: none;
+	border: 0;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+
+	&:hover {
+		color: var(--text);
+	}
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+	.Board {
+		padding: 1.15rem 1rem 1rem;
+	}
+
+	.Board-header {
 		flex-direction: column;
-	}
-
-	.TodoPanel-metrics {
-		width: 100%;
 		align-items: flex-start;
-		flex-wrap: wrap;
+		gap: 0.5rem;
 	}
+}
 
-	.TodoRow {
-		flex-direction: column;
-		align-items: flex-start;
+@media (prefers-reduced-motion: reduce) {
+	.Task.is-done .Task-check svg,
+	.Progress > span,
+	.Progress-fill {
+		transition: none;
 	}
 }

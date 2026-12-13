@@ -1,71 +1,38 @@
-import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
 import type { Todo } from "@apis/backend";
-import { Box, Chip, IconButton, Menu, MenuItem, Stack, Switch, Typography } from "@mui/material";
-import { useMenu } from "@/shared/hooks/useMenu";
 import type { Board } from "@/features/todos/queries/useBoard";
-import { type MouseEvent, useCallback } from "react";
 
-// TodoItem Props
 interface TodoItemProps {
 	data: Todo;
 	mode: Board;
-	isLast?: boolean;
 	onToggle: (id: Todo["id"]) => void;
 	onRemove: (id: Todo["id"]) => void;
 }
 
-export function TodoItem({ data, mode, isLast = false, onToggle, onRemove }: TodoItemProps) {
-	const { open: menuOpen, closeMenu, onContextMenu, position } = useMenu();
+/** Author shown on the shared board. Anonymous tasks of older versions are stored as "public". */
+const authorOf = (todo: Todo) => (todo.user && todo.user !== "public" ? todo.user : undefined);
 
-	const onSwitchClick = useCallback(() => onToggle(data.id), [onToggle, data.id]);
-
-	const remove = useCallback(() => {
-		closeMenu();
-		onRemove(data.id);
-	}, [onRemove, data.id, closeMenu]);
-
-	const openActions = useCallback(
-		(event: MouseEvent<HTMLElement>) => {
-			onContextMenu(event);
-		},
-		[onContextMenu]
-	);
+export function TodoItem({ data, mode, onToggle, onRemove }: TodoItemProps) {
+	const author = mode === "public" ? authorOf(data) : undefined;
 
 	return (
-		<>
-			<Menu open={menuOpen} onClose={closeMenu} anchorReference="anchorPosition" anchorPosition={position}>
-				<MenuItem sx={{ color: "error.main" }} onClick={remove}>
-					Delete
-				</MenuItem>
-			</Menu>
+		<li className={`Task${data.checked ? " is-done" : ""}`}>
+			<label className="Task-check">
+				<input type="checkbox" checked={data.checked} aria-label={data.label} onChange={() => onToggle(data.id)} />
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M5 12.5l4.5 4.5L19 7" />
+				</svg>
+			</label>
 
-			<Box className={`TodoRow${data.checked ? " TodoRow-checked" : ""}${isLast ? " TodoRow-last" : ""}`} onContextMenu={onContextMenu}>
-				<Box className={"TodoRow-main"}>
-					<Typography className={"TodoRow-label"}>{data.label}</Typography>
-					<Typography
-						className={"TodoRow-meta"}
-						sx={{
-							color: "text.secondary",
-						}}
-					>
-						{mode === "public" ? (data.user ? `Author: ${data.user}` : "Shared item") : "Private item"}
-					</Typography>
-				</Box>
+			<div className="Task-text">
+				<span className="Task-label">{data.label}</span>
+				{author && <span className="Task-meta">Added by {author}</span>}
+			</div>
 
-				<Stack
-					direction={"row"}
-					spacing={0.4}
-					sx={{
-						alignItems: "center",
-					}}
-				>
-					{data.checked && <Chip size={"small"} color={"success"} label={"Done"} variant={"outlined"} />}
-					<Switch onChange={onSwitchClick} checked={data.checked} />
-					<IconButton size={"small"} onClick={openActions} aria-label={"Open task actions"}>
-						<MoreHorizRounded fontSize={"small"} />
-					</IconButton>
-				</Stack>
-			</Box>
-		</>
+			<button type="button" className="Task-delete" aria-label={`Delete ${data.label}`} title="Delete" onClick={() => onRemove(data.id)}>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M6 6l12 12M18 6L6 18" />
+				</svg>
+			</button>
+		</li>
 	);
 }

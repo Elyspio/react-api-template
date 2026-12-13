@@ -25,7 +25,8 @@ export type BoardState = {
 	isAdding: boolean;
 };
 
-const byLabel = (a: Todo, b: Todo) => a.label.localeCompare(b.label);
+// Open tasks first, then alphabetical
+const byLabel = (a: Todo, b: Todo) => Number(a.checked) - Number(b.checked) || a.label.localeCompare(b.label);
 const select = (data: Todo[]) => data.toSorted(byLabel);
 
 type AddVariables = { body: { label: string } };

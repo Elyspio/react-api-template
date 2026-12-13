@@ -43,10 +43,9 @@ it("keeps a rejected draft and refreshes the board after a successful retry", as
 			<PublicBoard />
 		</QueryClientProvider>
 	);
-	await user.click(screen.getByRole("button", { name: "Add task" }));
-	const input = await screen.findByRole("textbox");
+	const input = screen.getByRole("textbox", { name: "New task" });
 	await user.type(input, "  Review  {Enter}");
-	const submit = screen.getByRole("button", { name: "Add" });
+	const submit = screen.getByRole("button", { name: "Add task" });
 	await vi.waitFor(() => {
 		expect(attempts).toBe(1);
 		expect(submit.hasAttribute("disabled")).toBe(false);
@@ -54,6 +53,7 @@ it("keeps a rejected draft and refreshes the board after a successful retry", as
 	expect((input as HTMLInputElement).value).toBe("  Review  ");
 	await user.click(submit);
 	expect(await screen.findByText("Review")).toBeTruthy();
+	expect((input as HTMLInputElement).value).toBe("");
 	expect(tasks).toHaveLength(1);
 	client.clear();
 }, 10000);

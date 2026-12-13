@@ -1,8 +1,37 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400..700&display=swap");
 
+// Surface tokens of the boards. Same values as the MUI palette in app/theme.ts.
 :root {
-	--shadow-soft: 0 12px 35px rgba(14, 27, 52, 0.12);
-	--shadow-deep: 0 20px 52px rgba(4, 12, 25, 0.26);
+	--ground: #e9ece4;
+	--sheet: #f7f8f4;
+	--ink: #17332d;
+	--muted: #56706a;
+	--rule: rgba(23, 51, 45, 0.14);
+	--marigold: #e8b21f;
+	--alert: #b42343;
+	--focus: #17332d;
+
+	// The personal board is the inverted notebook
+	--notebook: #17332d;
+	--notebook-ink: #eef1ea;
+	--notebook-muted: #a7bcb3;
+	--notebook-rule: rgba(238, 241, 234, 0.16);
+}
+
+:root.dark {
+	--ground: #0f1a17;
+	--sheet: #15241f;
+	--ink: #e2eae0;
+	--muted: #93a99f;
+	--rule: rgba(226, 234, 224, 0.14);
+	--marigold: #f0c24a;
+	--alert: #f07a8e;
+	--focus: #f0c24a;
+
+	--notebook: #24433b;
+	--notebook-ink: #f1f5ef;
+	--notebook-muted: #b2c6bd;
+	--notebook-rule: rgba(241, 245, 239, 0.16);
 }
 
 *,
@@ -20,10 +49,17 @@ body,
 
 body {
 	margin: 0;
+	background: var(--ground);
+	color: var(--ink);
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 }
 
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
 code {
-	font-family: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+	font-family: "Cascadia Code", Consolas, "Courier New", monospace;
 }

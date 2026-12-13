@@ -40,7 +40,7 @@ function App() {
 	return (
 		<QueryClientProvider client={queryClient}>
 			<AuthProvider {...oidcConfig}>
-				<ThemeProvider theme={theme} defaultMode="dark">
+				<ThemeProvider theme={theme} defaultMode="system">
 					<CssBaseline />
 					<Shell />
 				</ThemeProvider>

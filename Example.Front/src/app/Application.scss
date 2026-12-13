@@ -1,61 +1,135 @@
 .Application {
 	width: 100%;
+	max-width: 88rem;
 	min-height: 100vh;
+	margin-inline: auto;
+	padding: 1.75rem 2rem 2.5rem;
 	display: flex;
 	flex-direction: column;
-	position: relative;
-	isolation: isolate;
-	overflow: hidden;
+	gap: 1.75rem;
+}
+
+.Masthead {
+	display: grid;
+	grid-template-columns: 1fr auto auto;
+	align-items: end;
+	gap: 1.5rem;
+	padding-bottom: 1.25rem;
+	border-bottom: 2px solid var(--ink);
+
+	h1 {
+		margin: 0;
+		font-family: "Bricolage Grotesque", sans-serif;
+		font-size: clamp(2.4rem, 5.5vw, 3.8rem);
+		font-weight: 780;
+		font-variation-settings:
+			"wdth" 86,
+			"opsz" 96;
+		line-height: 0.92;
+		letter-spacing: -0.02em;
+	}
+
+	p {
+		margin: 0.5rem 0 0;
+		color: var(--muted);
+	}
+}
+
+.Masthead-status {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.4rem;
+}
+
+.Masthead-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+// Realtime channel: a dot that is filled only when SignalR is connected
+.Live {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	font-size: 0.875rem;
+	color: var(--muted);
 
 	&::before {
 		content: "";
-		position: absolute;
-		inset: 0;
-		z-index: 0;
-		pointer-events: none;
-		background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-		background-size: 48px 48px;
-		mask-image: radial-gradient(circle at 50% 20%, black, transparent 88%);
+		width: 0.6rem;
+		height: 0.6rem;
+		border-radius: 50%;
+		border: 2px solid currentColor;
 	}
 
-	> * {
-		position: relative;
-		z-index: 1;
+	&--live {
+		color: var(--ink);
+
+		&::before {
+			border-color: var(--marigold);
+			background: var(--marigold);
+		}
+	}
+
+	&--offline::before {
+		border-color: var(--alert);
 	}
 }
 
-.Application-shell {
-	display: flex !important;
-	flex-direction: column;
-	gap: 1rem;
-	padding-top: 1rem;
-	padding-bottom: 1rem;
+// Dated release tag, the way a build is stamped on a crate
+.Stamp {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.2rem 0.6rem;
+	border: 1.5px solid var(--ink);
+	border-radius: 4px;
+	transform: rotate(-1.5deg);
 }
 
-.Application-header {
-	border-radius: 22px !important;
-	padding: 1.25rem 1.5rem;
-	display: flex;
-	flex-direction: column;
-	gap: 1rem;
+.Stamp-label {
+	font-size: 0.8125rem;
+	color: var(--muted);
 }
 
-.Application-kicker {
-	letter-spacing: 0.12em;
-	opacity: 0.76;
+.Stamp-value {
+	font-family: "Bricolage Grotesque", sans-serif;
+	font-weight: 700;
+	font-variation-settings: "wdth" 80;
+	font-variant-numeric: tabular-nums;
+	font-size: 1.05rem;
 }
 
-.Application-actionsChip {
-	align-self: flex-start;
-}
-
-@media (max-width: 900px) {
-	.Application-shell {
-		padding-top: 0.85rem;
-		padding-bottom: 0.85rem;
+@media (max-width: 760px) {
+	.Application {
+		padding: 1rem 1rem 2rem;
+		gap: 1.25rem;
 	}
 
-	.Application-header {
-		padding: 1rem 1rem;
+	.Masthead {
+		grid-template-columns: 1fr auto;
+		grid-template-areas:
+			"title actions"
+			"status status";
+		align-items: start;
+		gap: 1rem;
+	}
+
+	.Masthead-title {
+		grid-area: title;
+	}
+
+	.Masthead-actions {
+		grid-area: actions;
+	}
+
+	.Masthead-status {
+		grid-area: status;
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
 	}
 }

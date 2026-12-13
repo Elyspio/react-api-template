@@ -1,98 +1,60 @@
-import { DarkMode, LightMode, Login, Logout } from "@mui/icons-material";
-import { Box, Button, Chip, Container, Paper, Stack, Typography, useColorScheme } from "@mui/material";
+import DarkModeOutlined from "@mui/icons-material/DarkModeOutlined";
+import LightModeOutlined from "@mui/icons-material/LightModeOutlined";
+import { Button, IconButton, Tooltip, useColorScheme } from "@mui/material";
 import { useAuth } from "react-oidc-context";
+import { useLiveStatus, type LiveStatus } from "@/features/todos/connection.store";
 import "./Application.scss";
 import { Workspace } from "./Workspace";
+
+const liveText: Record<LiveStatus, string> = {
+	connecting: "Connecting to live updates",
+	live: "Live updates on",
+	offline: "Live updates paused, retrying",
+};
 
 function Application() {
 	const auth = useAuth();
 	const { version } = window.example.config;
 	const { mode, systemMode, setMode } = useColorScheme();
 	const scheme = mode === "system" ? systemMode : mode;
+	const next = scheme === "dark" ? "light" : "dark";
+	const live = useLiveStatus((state) => state.status);
 
-	const getProfileValue = (key: string) => {
-		const value = auth.user?.profile?.[key];
-		return typeof value === "string" ? value : undefined;
-	};
-
-	const userName = getProfileValue("preferred_username") ?? getProfileValue("name") ?? getProfileValue("sub");
+	const profile = auth.user?.profile;
+	const userName = [profile?.preferred_username, profile?.name, profile?.sub].find((value) => typeof value === "string" && value.length > 0);
 
 	return (
-		<Box
-			className={"Application"}
-			sx={(activeTheme) => ({
-				background:
-					"radial-gradient(circle at 8% 18%, rgba(14, 165, 233, 0.2), transparent 34%), radial-gradient(circle at 84% 12%, rgba(249, 115, 22, 0.16), transparent 36%), linear-gradient(145deg, #f0f7ff 0%, #e8f1fb 54%, #dde8f5 100%)",
-				...activeTheme.applyStyles("dark", {
-					background:
-						"radial-gradient(circle at 6% 18%, rgba(0, 198, 255, 0.22), transparent 34%), radial-gradient(circle at 84% 12%, rgba(253, 186, 116, 0.18), transparent 36%), linear-gradient(145deg, #070d1a 0%, #0b1628 50%, #111f37 100%)",
-				}),
-			})}
-		>
-			<Container maxWidth={"xl"} className={"Application-shell"}>
-				<Paper className={"Application-header"} elevation={0}>
-					<Stack
-						direction={{ xs: "column", md: "row" }}
-						sx={{
-							alignItems: { xs: "flex-start", md: "center" },
-							justifyContent: "space-between",
-							gap: 2,
-						}}
-					>
-						<Box>
-							<Typography variant={"overline"} className={"Application-kicker"}>
-								Team workspace
-							</Typography>
-							<Typography variant={"h3"}>Todo Studio</Typography>
-							<Typography
-								sx={{
-									color: "text.secondary",
-								}}
-							>
-								{auth.isAuthenticated ? `Connected as ${userName ?? "user"}` : "Organize tasks with a clean and focused workspace."}
-							</Typography>
-						</Box>
+		<div className="Application">
+			<header className="Masthead">
+				<div className="Masthead-title">
+					<h1>Task boards</h1>
+					{userName && <p>Signed in as {userName}</p>}
+				</div>
 
-						<Stack
-							direction={{ xs: "column", sm: "row" }}
-							spacing={1}
-							sx={{
-								width: { xs: "100%", md: "auto" },
-							}}
-						>
-							<Button variant={"outlined"} startIcon={scheme === "dark" ? <LightMode /> : <DarkMode />} onClick={() => setMode(scheme === "dark" ? "light" : "dark")}>
-								{scheme === "dark" ? "Light mode" : "Dark mode"}
-							</Button>
-							{auth.isAuthenticated ? (
-								<Button
-									variant={"contained"}
-									color={"secondary"}
-									startIcon={<Logout />}
-									onClick={() => {
-										void auth.signoutRedirect();
-									}}
-								>
-									Logout
-								</Button>
-							) : (
-								<Button
-									variant={"contained"}
-									startIcon={<Login />}
-									onClick={() => {
-										void auth.signinRedirect();
-									}}
-								>
-									Login
-								</Button>
-							)}
-						</Stack>
-					</Stack>
-					{version && <Chip className="Application-actionsChip" label={version} title="Version" variant="outlined" />}
-				</Paper>
+				<div className="Masthead-status">
+					<output className={`Live Live--${live}`}>{liveText[live]}</output>
+					{version && (
+						<span className="Stamp" title="Version served to you">
+							<span className="Stamp-label">Build</span>
+							<span className="Stamp-value">{version}</span>
+						</span>
+					)}
+				</div>
 
-				<Workspace />
-			</Container>
-		</Box>
+				<div className="Masthead-actions">
+					<Tooltip title={`Switch to ${next} theme`}>
+						<IconButton aria-label={`Switch to ${next} theme`} onClick={() => setMode(next)}>
+							{scheme === "dark" ? <LightModeOutlined /> : <DarkModeOutlined />}
+						</IconButton>
+					</Tooltip>
+					<Button variant="outlined" color="inherit" onClick={() => void auth.signoutRedirect()}>
+						Sign out
+					</Button>
+				</div>
+			</header>
+
+			<Workspace />
+		</div>
 	);
 }
 
