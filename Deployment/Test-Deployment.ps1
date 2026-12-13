@@ -7,14 +7,14 @@ $chart = Join-Path $PSScriptRoot 'helm'
 $stable = '2026.12.10.0915'
 $candidate = '2026.12.13.1430'
 $tags = @('--set-string', "image.tag=$candidate")
-helm lint $chart --strict --namespace prod @tags
+helm lint $chart --strict --namespace apps @tags
 if ($LASTEXITCODE) { throw 'Helm lint failed.' }
 
-$direct = helm template sample $chart -n prod @tags --set ingress.previewAddress=192.0.2.124 --set ingress.proxySourceCidr=192.0.2.20/32
+$direct = helm template sample $chart -n apps @tags --set ingress.previewAddress=192.0.2.124 --set ingress.proxySourceCidr=192.0.2.20/32
 if ($LASTEXITCODE -or ($direct -match '^kind: Ingress$').Count -ne 1 -or
     !($direct -join "`n").Contains('allocateLoadBalancerNodePorts: false') -or
     !($direct -join "`n").Contains('192.0.2.20/32')) { throw 'Private route is not restricted to the proxy.' }
-helm template sample $chart -n prod @tags --set ingress.previewAddress=192.0.2.124 2>&1 | Out-Null
+helm template sample $chart -n apps @tags --set ingress.previewAddress=192.0.2.124 2>&1 | Out-Null
 if (!$LASTEXITCODE) { throw 'Accepted a private route with no proxy filter.' }
 
 function Assert-ReleaseRejected([scriptblock] $Run, [string] $Reason) {
@@ -26,12 +26,12 @@ function Assert-ReleaseRejected([scriptblock] $Run, [string] $Reason) {
     throw "Expected rejection: $Reason"
 }
 
-foreach ($ns in 'test', 'preprod', 'default') {
+foreach ($ns in 'test', 'preprod', 'prod', 'default') {
     helm template sample $chart -n $ns @tags 2>&1 | Out-Null
     if (!$LASTEXITCODE) { throw "Accepted unexpected namespace $ns" }
 }
 foreach ($invalid in 'image.digest=legacy', 'image.tag=latest') {
-    helm template sample $chart -n prod @tags --set-string $invalid 2>&1 | Out-Null
+    helm template sample $chart -n apps @tags --set-string $invalid 2>&1 | Out-Null
     if (!$LASTEXITCODE) { throw "Accepted $invalid" }
 }
 $fixture = (New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) "rollouts-test-$([guid]::NewGuid())")).FullName
@@ -77,7 +77,7 @@ try {
     }
     & $deploy -Tag $candidate
     if ((Get-Content -Raw -LiteralPath $file | ConvertFrom-Json).image.tag -ne $candidate) { throw 'Candidate not updated.' }
-    $off = helm template sample $chart -n prod @tags --set hangfire.runServer=false
+    $off = helm template sample $chart -n apps @tags --set hangfire.runServer=false
     if ($LASTEXITCODE -or !($off -join "`n").Contains('Hangfire__RunServer, value: "false"')) { throw 'Hangfire off switch missing.' }
 } finally {
     $root = [IO.Path]::GetFullPath([IO.Path]::GetTempPath())

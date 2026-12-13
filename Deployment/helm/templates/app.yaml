@@ -1,7 +1,7 @@
 {{- $name := .Release.Name -}}
 {{- $env := .Release.Namespace -}}
-{{- if ne $env "prod" -}}
-{{- fail "Use namespace prod" -}}
+{{- if ne $env "apps" -}}
+{{- fail "Use namespace apps" -}}
 {{- end -}}
 {{- if .Values.image.digest -}}
 {{- fail "Remove image.digest and provide a dated image.tag" -}}

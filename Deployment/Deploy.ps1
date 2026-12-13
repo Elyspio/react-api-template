@@ -23,7 +23,7 @@ $values.image.tag = $Tag
 $temp = "$file.$([guid]::NewGuid()).tmp"
 try {
     $values | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8NoBOM -LiteralPath $temp
-    $options = @('template', $release, $chart, '--namespace', 'prod', '-f', $site, '-f', $temp)
+    $options = @('template', $release, $chart, '--namespace', 'apps', '-f', $site, '-f', $temp)
     if (!$RenderOnly) { $options += @('--set', 'requireSite=true') }
     $manifest = helm @options
     if ($LASTEXITCODE) { throw 'Invalid release. Check the site values and image tag.' }

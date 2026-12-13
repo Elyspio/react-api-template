@@ -8,7 +8,7 @@ spec:
   project: default
   destination:
     server: https://kubernetes.default.svc
-    namespace: prod
+    namespace: apps
   source:
     repoURL: https://forgejo.example.invalid/owner/react-api-template.git
     targetRevision: main
