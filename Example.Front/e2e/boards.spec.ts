@@ -81,3 +81,29 @@ test("the public filter persists independently from the private board", async ({
 	await expect(page.getByText("Private task")).toBeVisible();
 	await expect(page.getByText("Shared task", { exact: true })).toHaveCount(0);
 });
+
+for (const endpoint of ["/api/todo", "/api/todo/user"]) {
+	test(`adds consecutive tasks without reloading on ${endpoint}`, async ({ page }) => {
+		const tasks: { id: string; label: string; user: string; checked: boolean }[] = [];
+		await page.route("**/api/**", (route) => {
+			const req = route.request();
+			if (!req.url().endsWith(endpoint)) return route.fulfill({ json: [] });
+			if (req.method() === "POST") {
+				const task = { id: String(tasks.length + 1), label: req.postDataJSON().label, user: "public", checked: false };
+				tasks.push(task);
+				return route.fulfill({ status: 201, json: task });
+			}
+			return route.fulfill({ json: tasks });
+		});
+		await page.goto("/");
+		if (endpoint.endsWith("/user")) await page.getByRole("button", { name: /My tasks/ }).click();
+		for (const label of ["First", "Second"]) {
+			const input = page.getByRole("textbox", { name: "New task" });
+			await input.fill(label);
+			await page.getByRole("button", { name: "Add task" }).click();
+			await expect(page.getByText(label, { exact: true })).toBeVisible();
+			await expect(input).toHaveValue("");
+		}
+		expect(tasks.map((task) => task.label)).toEqual(["First", "Second"]);
+	});
+}

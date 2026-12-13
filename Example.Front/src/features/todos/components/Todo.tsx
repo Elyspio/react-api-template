@@ -36,7 +36,7 @@ export function TodoBoard({ mode, board }: TodoBoardProps) {
 	const {
 		register,
 		handleSubmit,
-		reset,
+		resetField,
 		formState: { errors, isSubmitting },
 	} = useForm({
 		resolver: zodResolver(todoSchema),
@@ -47,7 +47,7 @@ export function TodoBoard({ mode, board }: TodoBoardProps) {
 		if (board.isAdding) return;
 		try {
 			await board.add(label);
-			reset();
+			resetField("label");
 		} catch {
 			// The query client displays the API error. Keep the draft for correction.
 		}
