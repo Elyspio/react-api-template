@@ -2,6 +2,8 @@ declare global {
 	interface Window {
 		example: {
 			config: {
+				environment?: "prod";
+				version?: string;
 				endpoints: {
 					core: string;
 				};
@@ -15,12 +17,6 @@ declare global {
 				};
 			};
 		};
-	}
-
-	interface ObjectConstructor {
-		keys<T>(obj: T): (keyof T)[];
-
-		entries<TKey extends string, TValue>(obj: Record<TKey, TValue>): [TKey, TValue][];
 	}
 }
 

@@ -1,9 +1,11 @@
 import { Box, Button, CircularProgress, Typography } from "@mui/material";
-import { PropsWithChildren, useEffect } from "react";
+import { lazy, Suspense, type PropsWithChildren, useEffect } from "react";
 import { useAuth } from "react-oidc-context";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router";
-import { setAccessToken } from "@/core/auth/token.store";
-import Application from "@/view/components/Application";
+import { useBoardEvents } from "@/features/todos/useBoardEvents";
+import { setAccessToken } from "@/infrastructure/auth/token.store";
+
+const Application = lazy(() => import("@/app/Application"));
 
 type LoadingStateProps = {
 	message: string;
@@ -60,6 +62,7 @@ function SessionSynchronizer() {
 	useEffect(() => {
 		setAccessToken(auth.isAuthenticated ? auth.user?.access_token : undefined);
 	}, [auth.isAuthenticated, auth.user?.access_token]);
+	useBoardEvents(auth.isAuthenticated ? auth.user?.profile.sub : undefined);
 
 	return null;
 }
@@ -138,7 +141,9 @@ export function AppRouter() {
 					path="/*"
 					element={
 						<RequireAuth>
-							<Application />
+							<Suspense fallback={<LoadingState message="Loading workspace..." />}>
+								<Application />
+							</Suspense>
 						</RequireAuth>
 					}
 				/>

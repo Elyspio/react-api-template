@@ -1,8 +1,8 @@
 import MoreHorizRounded from "@mui/icons-material/MoreHorizRounded";
 import type { Todo } from "@apis/backend";
 import { Box, Chip, IconButton, Menu, MenuItem, Stack, Switch, Typography } from "@mui/material";
-import { useMenu } from "@hooks/useMenu";
-import type { Board } from "@/core/todos/useBoard";
+import { useMenu } from "@/shared/hooks/useMenu";
+import type { Board } from "@/features/todos/queries/useBoard";
 import { type MouseEvent, useCallback } from "react";
 
 // TodoItem Props

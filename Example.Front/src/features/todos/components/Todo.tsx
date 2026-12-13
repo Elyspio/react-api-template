@@ -20,12 +20,14 @@ import {
 	ToggleButton,
 	Typography,
 } from "@mui/material";
-import { type Board, type BoardState, usePublicBoard, useUserBoard } from "@/core/todos/useBoard";
-import { usePreferences } from "@store/preferences.store";
-import { useModal } from "@hooks/useModal";
+import { type Board, type BoardState, usePublicBoard, useUserBoard } from "@/features/todos/queries/useBoard";
+import { usePreferences } from "@/features/todos/preferences.store";
+import { useModal } from "@/shared/hooks/useModal";
 import { TodoItem } from "./TodoItem";
 import { useAuth } from "react-oidc-context";
-import { useCallback, useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { todoSchema } from "../todo.schema";
 import "./Todo.scss";
 
 /** Shared backlog, visible to everyone. */
@@ -52,25 +54,35 @@ function TodoBoard({ mode, board }: TodoBoardProps) {
 	const auth = useAuth();
 	const logged = auth.isAuthenticated;
 
-	const [label, setLabel] = useState("");
+	const {
+		register,
+		handleSubmit,
+		reset,
+		formState: { errors, isSubmitting },
+	} = useForm({
+		resolver: zodResolver(todoSchema),
+		defaultValues: { label: "" },
+	});
+	const { ref, ...labelField } = register("label");
 
 	const { open, setOpen, setClose } = useModal(false);
 	const boardTitle = mode === "public" ? "Shared backlog" : "My focus list";
 	const boardDescription = mode === "public" ? "Coordinate collective priorities visible to everyone." : "Keep personal objectives on track and ready to execute.";
 	const completedCount = todos.filter((todo) => todo.checked).length;
 	const progress = todos.length > 0 ? Math.round((completedCount / todos.length) * 100) : 0;
-	const canAdd = label.trim().length > 0;
-
-	const add = useCallback(async () => {
-		if (!canAdd) {
-			return;
-		}
-
-		// Errors (400 ProblemDetails) are toasted by the query client: keep the dialog open to fix the label
-		await board.add(label.trim());
+	const close = () => {
+		reset();
 		setClose();
-		setLabel("");
-	}, [canAdd, board, label, setClose]);
+	};
+	const add = handleSubmit(async ({ label }) => {
+		if (board.isAdding || isSubmitting) return;
+		try {
+			await board.add(label);
+			close();
+		} catch {
+			// The query client displays the API error. Keep the draft for correction.
+		}
+	});
 
 	return (
 		<Card className={"TodoPanel"} elevation={0}>
@@ -140,39 +152,34 @@ function TodoBoard({ mode, board }: TodoBoardProps) {
 				</Box>
 			</CardContent>
 
-			<Dialog open={open} onClose={setClose}>
-				<DialogTitle>Add a todo</DialogTitle>
-				<DialogContent>
-					<DialogContentText>Enter a clear label for the new task</DialogContentText>
-					<TextField
-						autoFocus
-						margin="dense"
-						id="todo-label"
-						label="Label"
-						fullWidth
-						variant="filled"
-						value={label}
-						onChange={(e) => setLabel(e.target.value)}
-						onKeyDown={(e) => {
-							if (e.key === "Enter" && canAdd) {
-								void add();
-							}
-						}}
-					/>
-				</DialogContent>
-				<DialogActions>
-					<Button
-						onClick={() => {
-							setClose();
-							setLabel("");
-						}}
-					>
-						Cancel
-					</Button>
-					<Button onClick={add} disabled={!canAdd || board.isAdding} variant={"contained"}>
-						Add
-					</Button>
-				</DialogActions>
+			<Dialog open={open} onClose={isSubmitting ? undefined : close}>
+				<form onSubmit={add}>
+					<DialogTitle>Add a todo</DialogTitle>
+					<DialogContent>
+						<DialogContentText>Enter a clear label for the new task</DialogContentText>
+						<TextField
+							autoFocus
+							margin="dense"
+							id="todo-label"
+							label="Label"
+							fullWidth
+							variant="filled"
+							{...labelField}
+							inputRef={ref}
+							error={!!errors.label}
+							helperText={errors.label?.message}
+							disabled={isSubmitting}
+						/>
+					</DialogContent>
+					<DialogActions>
+						<Button onClick={close} disabled={isSubmitting}>
+							Cancel
+						</Button>
+						<Button type="submit" disabled={isSubmitting || board.isAdding} variant="contained">
+							Add
+						</Button>
+					</DialogActions>
+				</form>
 			</Dialog>
 		</Card>
 	);

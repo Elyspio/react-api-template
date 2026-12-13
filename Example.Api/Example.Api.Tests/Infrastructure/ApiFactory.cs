@@ -14,21 +14,25 @@ namespace Example.Api.Tests.Infrastructure;
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-	private readonly MongoDbContainer _mongo = new MongoDbBuilder("mongo:8.0").Build();
-	private readonly RedisContainer _redis = new RedisBuilder("redis:8.2").Build();
+	private readonly MongoDbContainer? _mongo = Environment.GetEnvironmentVariable("TEST_MONGO_URL") is null
+		? new MongoDbBuilder("mongo:8.0").Build() : null;
+	private readonly RedisContainer? _redis = Environment.GetEnvironmentVariable("TEST_REDIS_URL") is null
+		? new RedisBuilder("redis:8.2").Build() : null;
 
 	public FakeJokeApi JokeApi { get; } = new();
 
 	public async ValueTask InitializeAsync()
 	{
-		await Task.WhenAll(_mongo.StartAsync(), _redis.StartAsync());
+		await Task.WhenAll(_mongo?.StartAsync() ?? Task.CompletedTask, _redis?.StartAsync() ?? Task.CompletedTask);
+		// Start the shared host once before xUnit runs test collections in parallel.
+		_ = Server;
 	}
 
 	public override async ValueTask DisposeAsync()
 	{
 		await base.DisposeAsync();
-		await _mongo.DisposeAsync();
-		await _redis.DisposeAsync();
+		if (_mongo is not null) await _mongo.DisposeAsync();
+		if (_redis is not null) await _redis.DisposeAsync();
 	}
 
 	protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -36,9 +40,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 		builder.UseEnvironment("Testing");
 
 		// The database must be part of the URL: Aspire then registers IMongoDatabase
-		var mongo = new UriBuilder(_mongo.GetConnectionString()) { Path = "/tests", Query = "authSource=admin" };
-		builder.UseSetting("ConnectionStrings:MongoDB", mongo.Uri.ToString());
-		builder.UseSetting("ConnectionStrings:Redis", _redis.GetConnectionString());
+		var mongo = _mongo is null ? Environment.GetEnvironmentVariable("TEST_MONGO_URL")!
+			: new UriBuilder(_mongo.GetConnectionString()) { Path = "/tests", Query = "authSource=admin" }.Uri.ToString();
+		builder.UseSetting("ConnectionStrings:MongoDB", mongo);
+		builder.UseSetting("ConnectionStrings:Redis", _redis?.GetConnectionString() ?? Environment.GetEnvironmentVariable("TEST_REDIS_URL")!);
 
 		builder.ConfigureTestServices(services =>
 		{

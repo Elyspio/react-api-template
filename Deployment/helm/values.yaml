@@ -1,0 +1,33 @@
+replicaCount: 2
+requireSite: false
+requireLogin: true
+image:
+  repository: registry.example.invalid/team/react-api-template
+  tag: ""
+imagePullSecrets:
+  - regcred
+# Existing namespace secret with ConnectionStrings__MongoDB and ConnectionStrings__Redis.
+existingSecret: react-api-template-connections
+ingress:
+  # One application hostname for the active and preview Services. Replace before deployment.
+  host: app.example.invalid
+  className: traefik
+  # Optional private MetalLB address instead of a second Traefik entrypoint.
+  previewAddress: ""
+  proxySourceCidr: ""
+  # HAProxy terminates HTTPS. Set true only for HTTPS to Traefik.
+  tls: false
+  tlsSecret: ""
+keycloak:
+  url: https://auth.example.invalid
+  realm: react-api-template
+  clientId: react-api-template-front
+  audience: react-api-template-api
+hangfire:
+  # A null value keeps the API appsettings default. Only active pods run jobs.
+  runServer: null
+  workerCount: 2
+otelEndpoint: ""
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { memory: 768Mi }

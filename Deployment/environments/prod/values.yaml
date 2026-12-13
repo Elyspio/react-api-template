@@ -1,0 +1,11 @@
+# Replace the example addresses before bootstrap. Keep credentials in Kubernetes.
+image:
+  repository: registry.example.invalid/team/react-api-template
+ingress:
+  host: app.example.invalid
+requireLogin: true
+keycloak:
+  url: https://auth.example.invalid
+  realm: react-api-template
+  clientId: react-api-template-front
+  audience: react-api-template-api

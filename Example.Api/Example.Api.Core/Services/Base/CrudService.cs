@@ -1,7 +1,6 @@
 ﻿using Elyspio.Utils.Results;
 using Elyspio.Utils.Telemetry;
 using Example.Api.Abstractions.Common.Assemblers;
-using Example.Api.Abstractions.Common.Extensions;
 using Example.Api.Abstractions.Errors;
 using Example.Api.Abstractions.Interfaces.Business;
 using Example.Api.Abstractions.Interfaces.Repositories;
@@ -28,7 +27,7 @@ internal abstract class CrudService<TData, TBase, TEntity>(ILogger<CrudService<T
 	{
 		using var trace = logger.Trace($"{Log.F(id)} {Log.F(@base)}");
 
-		var entity = await repository.Replace(id.AsObjectId(), @base);
+		var entity = await repository.Replace(id, @base);
 
 		return baseAssembler.Convert(entity);
 	}
@@ -46,14 +45,14 @@ internal abstract class CrudService<TData, TBase, TEntity>(ILogger<CrudService<T
 	{
 		using var trace = logger.Trace($"{Log.F(id)}");
 
-		await repository.Delete(id.AsObjectId());
+		await repository.Delete(id);
 	}
 
 	public async Task<Result<TData>> GetById(Guid id)
 	{
 		using var trace = logger.Trace();
 
-		var entity = await repository.GetById(id.AsObjectId());
+		var entity = await repository.GetById(id);
 
 		if (entity is null) return trace.Fail(new EntityNotFound(typeof(TEntity).Name, id));
 

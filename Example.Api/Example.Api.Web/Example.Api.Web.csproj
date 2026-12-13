@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
+		<ContainerBaseImage Condition="'$(RuntimeIdentifier)' == 'linux-x64'">mcr.microsoft.com/dotnet/aspnet:11.0-azurelinux3.0-distroless-extra</ContainerBaseImage>
 		<UserSecretsId>f60c5c41-cfe1-4a57-ae16-b1f4a799afdd</UserSecretsId>
 		<DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
 		<!-- XML comments flow into the OpenAPI document (summaries, descriptions) -->
@@ -9,11 +10,17 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Microsoft.AspNetCore.SignalR.StackExchangeRedis" />
+		<PackageReference Include="Hangfire.Mongo" />
+		<PackageReference Include="Newtonsoft.Json" />
+		<PackageReference Include="Hangfire.AspNetCore" />
 		<PackageReference Include="Aspire.Keycloak.Authentication" />
 		<PackageReference Include="Aspire.StackExchange.Redis" />
 		<PackageReference Include="Elyspio.Utils.Results.AspNetCore" />
 		<PackageReference Include="Elyspio.Utils.Telemetry.Redis" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+		<!-- Pin the patched transitive dependency until upstream moves off 11.0.0. -->
+		<PackageReference Include="Microsoft.Bcl.Cryptography" />
 		<PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
 		<PackageReference Include="Microsoft.Extensions.ServiceDiscovery" />
 		<PackageReference Include="Scalar.AspNetCore" />
@@ -33,4 +40,11 @@
 		<InternalsVisibleTo Include="Example.Api.Tests" />
 	</ItemGroup>
 
+	<ItemGroup Condition="'$(IncludeFrontend)' == 'true'">
+		<Content Include="../../Example.Front/dist/**/*" Link="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<Target Name="RequireFrontend" BeforeTargets="Publish" Condition="'$(IncludeFrontend)' == 'true'">
+		<Error Condition="!Exists('../../Example.Front/dist/index.html')" Text="Build Example.Front before publishing the SPA." />
+	</Target>
 </Project>

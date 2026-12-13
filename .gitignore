@@ -26,3 +26,8 @@ Example.Front/src/core/apis/backend/generated/git_push.sh
 
 Example.Front/openapitools.json
 front/src/core/apis/generated/docs
+
+/Example.Front/test-results/
+/Example.Front/playwright-report/
+/TestResults/review-*/
+/Deployment/site.local.yaml

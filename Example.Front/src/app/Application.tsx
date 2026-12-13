@@ -2,10 +2,11 @@ import { DarkMode, LightMode, Login, Logout } from "@mui/icons-material";
 import { Box, Button, Chip, Container, Paper, Stack, Typography, useColorScheme } from "@mui/material";
 import { useAuth } from "react-oidc-context";
 import "./Application.scss";
-import { Todos } from "./test/Todos";
+import { Workspace } from "./Workspace";
 
 function Application() {
 	const auth = useAuth();
+	const { version } = window.example.config;
 	const { mode, systemMode, setMode } = useColorScheme();
 	const scheme = mode === "system" ? systemMode : mode;
 
@@ -86,10 +87,10 @@ function Application() {
 							)}
 						</Stack>
 					</Stack>
-					<Chip className={"Application-actionsChip"} label={"2 quick actions"} color={"primary"} variant={"outlined"} />
+					{version && <Chip className="Application-actionsChip" label={version} title="Version" variant="outlined" />}
 				</Paper>
 
-				<Todos />
+				<Workspace />
 			</Container>
 		</Box>
 	);

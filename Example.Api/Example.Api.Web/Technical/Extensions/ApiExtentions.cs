@@ -1,4 +1,5 @@
-﻿using System.Text.Json.Serialization;
+using System.Text.Json.Serialization;
+using StackExchange.Redis;
 
 namespace Example.Api.Web.Technical.Extensions;
 
@@ -30,9 +31,15 @@ public static class ApiExtentions
 	/// <summary>
 	///     Setup SignalR configuration
 	/// </summary>
-	public static IServiceCollection AddAppSignalR(this IServiceCollection services)
+	public static IServiceCollection AddAppSignalR(this IServiceCollection services, IConfiguration configuration)
 	{
-		services.AddSignalR(options => { options.EnableDetailedErrors = true; })
+		services.AddSignalR()
+			.AddStackExchangeRedis(options =>
+			{
+				options.Configuration = ConfigurationOptions.Parse(configuration.GetConnectionString("Redis")!);
+				options.Configuration.ChannelPrefix = RedisChannel.Literal(
+					configuration["SignalR:ChannelPrefix"] ?? "react-api-template:signalr");
+			})
 			.AddJsonProtocol(options =>
 				{
 					options.PayloadSerializerOptions.IncludeFields = true;

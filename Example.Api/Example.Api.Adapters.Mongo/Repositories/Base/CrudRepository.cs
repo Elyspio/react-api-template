@@ -3,7 +3,6 @@ using Example.Api.Abstractions.Interfaces.Business;
 using Example.Api.Abstractions.Interfaces.Repositories;
 using Mapster;
 using Microsoft.Extensions.Logging;
-using MongoDB.Bson;
 using MongoDB.Driver;
 using MongoDB.Driver.Linq;
 
@@ -29,7 +28,7 @@ internal abstract class CrudRepository<TEntity, TBase>(IMongoDatabase database, 
 		return entity;
 	}
 
-	public async Task<TEntity> Replace(ObjectId id, TBase @base)
+	public async Task<TEntity> Replace(Guid id, TBase @base)
 	{
 		using var trace = Logger.Trace($"{Log.F(id)} {Log.F(@base)}");
 
@@ -55,7 +54,7 @@ internal abstract class CrudRepository<TEntity, TBase>(IMongoDatabase database, 
 		return entities;
 	}
 
-	public async Task Delete(ObjectId id)
+	public async Task Delete(Guid id)
 	{
 		using var trace = Logger.Trace();
 
@@ -66,7 +65,7 @@ internal abstract class CrudRepository<TEntity, TBase>(IMongoDatabase database, 
 		trace.Exit($"{Log.F(result.DeletedCount)}");
 	}
 
-	public async Task<TEntity?> GetById(ObjectId id)
+	public async Task<TEntity?> GetById(Guid id)
 	{
 		using var trace = Logger.Trace();
 

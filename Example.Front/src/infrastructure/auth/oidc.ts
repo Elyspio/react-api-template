@@ -52,6 +52,9 @@ export const oidcConfig: AuthProviderProps = {
 	silent_redirect_uri: silentRedirectUri,
 	response_type: "code",
 	automaticSilentRenew: Boolean(silentRedirectUri),
-	userStore: new WebStorageStateStore({ store: window.localStorage }),
+	userStore: new WebStorageStateStore({
+		store: window.localStorage,
+		prefix: window.example.config.environment ? "oidc." + window.example.config.environment + "." : "oidc.",
+	}),
 	onSigninCallback: removeCallbackParams,
 };

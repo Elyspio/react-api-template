@@ -16,6 +16,16 @@ This repository is designed to bootstrap a production-minded app quickly, with a
 - Typed TypeScript SDK and TanStack Query options generated from the OpenAPI document (`@hey-api/openapi-ts`)
 - Integration tests on real MongoDB and Redis containers
 
+## Architecture notes (French)
+
+- [Workers, scheduling, brokers and ntfy on Kubernetes](docs/traitements-distribues.md)
+- [SignalR, SSE and reliable catch-up for messaging](docs/temps-reel.md)
+- [C# 15 unions and discriminated transport DTOs](docs/unions-et-dto.md)
+
+[Deployment guide](docs/deployment.md) · [Helm chart](Deployment/helm)
+
+The API and application contracts use Guid. The Mongo adapter preserves the existing ObjectId storage and public URLs for todos. New entity types need their own ID mapping inside the adapter.
+
 ## Stack
 
 | Layer | Tech |
@@ -27,14 +37,20 @@ This repository is designed to bootstrap a production-minded app quickly, with a
 | Resilience | Microsoft.Extensions.Http.Resilience (Polly 8 pipelines) |
 | Tests | xUnit v3 (Microsoft.Testing.Platform), Shouldly, Testcontainers |
 | Orchestration | Aspire 17 AppHost |
-| Build/Deploy | Docker Buildx + Docker Compose |
+| Background processing | Hangfire.AspNetCore and Hangfire.Mongo |
+| Real-time | SignalR, Redis, TanStack Query |
+| Build/Deploy | Manual .NET SDK container publishing, Helm / Argo CD / Argo Rollouts / HAProxy / Traefik |
 
 ## Monorepo Structure
 
 ```text
 .
 |- Example.Front/          # React application
-|  |- src/
+|  |- src/app/             # Application shell, routes, theme and query client
+|  |- src/features/        # Todos (queries, preferences, validation, UI) and joke
+|  |- src/shared/          # Reusable components and hooks
+|  |- src/infrastructure/  # OIDC configuration and token access
+|  |- src/core/apis/       # Generated client and HTTP configuration
 |  |- public/conf.js       # Runtime frontend config (API + OIDC)
 |  `- scripts/refresh-api.ts
 |
@@ -48,7 +64,7 @@ This repository is designed to bootstrap a production-minded app quickly, with a
 |
 |- Example.AppHost/        # Aspire orchestrator (frontend + api + mongo + redis + keycloak)
 |
-`- Deployment/             # Deployment assets (docker compose + runtime config)
+`- Deployment/             # Deployment assets (Helm, Argo CD example and release scripts)
 ```
 
 ## Architecture
@@ -162,6 +178,8 @@ Requires Docker (MongoDB and Redis containers). Keycloak and JokeAPI are replace
 From `Example.Front/`:
 
 - `pnpm dev` - start the Vite dev server
+- `pnpm test` - run component and validation tests with Vitest, Testing Library and MSW
+- `pnpm run test:e2e` - build and test in Chromium with a simulated OIDC session and API responses. Install the browser once with `pnpm exec playwright install chromium --only-shell`
 - `pnpm build` - production build
 - `pnpm preview` - serve the production build
 - `pnpm check` - format check + lint + type check (`vp check`, `vp check --fix` to fix)
@@ -171,14 +189,7 @@ From `Example.Front/`:
 
 ## Deployment
 
-Deployment example (Traefik-oriented) is under:
-
-- `Deployment/environments/prod/docker-compose.yml`
-
-Runtime overrides are mounted from:
-
-- `Deployment/environments/prod/config/front/conf.js`
-- `Deployment/environments/prod/config/back/appsettings.docker.json`
+This public template is exported after successful checks on the internal repository. [Configure your own registry, identity provider and Kubernetes deployment](docs/deployment.md). CI and production settings stay private.
 
 ## Requirements
 

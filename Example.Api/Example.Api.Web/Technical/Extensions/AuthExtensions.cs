@@ -27,9 +27,25 @@ public static class AuthExtensions
 				// The authority is a service discovery URL (https+http://keycloak/...), not the issuer of the tokens:
 				// the issuer is the public URL of Keycloak, i.e. the endpoint behind services:keycloak.
 				var keycloakUrl = builder.Configuration[$"services:{KeycloakServiceName}:https:0"] ?? builder.Configuration[$"services:{KeycloakServiceName}:http:0"];
-				if (keycloakUrl is not null) options.TokenValidationParameters.ValidIssuer = $"{keycloakUrl.TrimEnd('/')}/realms/{realm}";
+				if (keycloakUrl is not null)
+				{
+					var issuer = $"{keycloakUrl.TrimEnd('/')}/realms/{realm}";
+					options.TokenValidationParameters.ValidIssuer = issuer;
+					// The production metadata validator requires a literal HTTPS URI.
+					if (!builder.Environment.IsDevelopment()) options.Authority = issuer;
+				}
 				// Keep the claims as Keycloak issues them (preferred_username, sub)
 				options.MapInboundClaims = false;
+				// Browser WebSocket and EventSource clients cannot set an Authorization header.
+				var previous = options.Events.OnMessageReceived;
+				options.Events.OnMessageReceived = async context =>
+				{
+					await previous(context);
+					var request = context.Request;
+					if (context.Token is null && request.Path == Endpoints.TodoHub.Path &&
+						!request.Headers.ContainsKey("Authorization") && request.Query.TryGetValue("access_token", out var token))
+						context.Token = token;
+				};
 				// Keycloak runs over http in development (Aspire container)
 				if (builder.Environment.IsDevelopment()) options.RequireHttpsMetadata = false;
 			});

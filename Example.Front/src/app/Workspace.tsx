@@ -1,18 +1,18 @@
 import { Chip, Container, Stack, Typography } from "@mui/material";
 import Grid from "@mui/material/Grid";
-import "./Test.scss";
+import "./Workspace.scss";
 import { useAuth } from "react-oidc-context";
-import { JokeOfTheDay } from "./joke/JokeOfTheDay";
-import { PublicBoard, UserBoard } from "./todo/Todo";
+import { JokeOfTheDay } from "@/features/joke/JokeOfTheDay";
+import { PublicBoard, UserBoard } from "@/features/todos/components/Todo";
 
-export const Todos = () => {
+export const Workspace = () => {
 	const auth = useAuth();
 	const logged = auth.isAuthenticated;
 	const profile = auth.user?.profile;
 	const userName = (typeof profile?.preferred_username === "string" && profile.preferred_username) || (typeof profile?.name === "string" && profile.name) || "you";
 
 	return (
-		<Container className={"Test"} maxWidth={"xl"}>
+		<Container className={"Workspace"} maxWidth={"xl"}>
 			<Stack className={"hero"} spacing={1.15}>
 				<Typography variant={"overline"} className={"hero-kicker"}>
 					Task board

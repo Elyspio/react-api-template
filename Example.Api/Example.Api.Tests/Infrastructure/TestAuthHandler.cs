@@ -19,7 +19,7 @@ internal sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOption
 	{
 		if (!Request.Headers.TryGetValue(UserHeader, out var user)) return Task.FromResult(AuthenticateResult.NoResult());
 
-		var identity = new ClaimsIdentity([new Claim("preferred_username", user.ToString()), new Claim("sub", Guid.NewGuid().ToString())], SchemeName);
+		var identity = new ClaimsIdentity([new Claim("preferred_username", user.ToString()), new Claim("sub", user.ToString())], SchemeName);
 
 		return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName)));
 	}

@@ -1,5 +1,4 @@
-﻿using MongoDB.Bson;
-
+﻿
 namespace Example.Api.Abstractions.Interfaces.Business;
 
 /// <summary>
@@ -8,7 +7,7 @@ namespace Example.Api.Abstractions.Interfaces.Business;
 public interface IEntity
 {
 	/// <summary>
-	///     The ObjectId unique identifier of an entity.
+	///     Unique identifier of the entity.
 	/// </summary>
-	public ObjectId Id { get; set; }
+	public Guid Id { get; set; }
 }

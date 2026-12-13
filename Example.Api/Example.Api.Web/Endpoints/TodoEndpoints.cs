@@ -12,20 +12,21 @@ namespace Example.Api.Web.Endpoints;
 public sealed record AddTodoRequest(string Label);
 
 /// <summary>
-///     Todos: a public board (anonymous) and a board per connected user.
+///     Todos: a shared board and a board per connected user.
 /// </summary>
 public static class TodoEndpoints
 {
-	public static IEndpointRouteBuilder MapTodoEndpoints(this IEndpointRouteBuilder app)
+	public static IEndpointRouteBuilder MapTodoEndpoints(this WebApplication app)
 	{
-		var common = app.MapGroup("/api/todo").WithTags("Todo").AllowAnonymous();
+		var common = app.MapGroup("/api/todo").AddEndpointFilterFactory((_, next) => TodoHub.Notify(false, next)).WithTags("Todo");
+		if (app.Configuration.GetValue<bool>("Authentication:RequireLogin")) common.RequireAuthorization();
 
 		common.MapGet("/", (ITodoService todos) => GetAll(todos, ITodoService.PublicUser)).WithName("getTodos").WithSummary("Public todos");
 		common.MapPost("/", (AddTodoRequest request, ITodoService todos) => Add(todos, request, ITodoService.PublicUser)).WithName("addTodo").WithSummary("Add a public todo").WithTodoCreation();
 		common.MapPut("/{id:guid}/toggle", (Guid id, ITodoService todos) => Toggle(todos, id, ITodoService.PublicUser)).WithName("toggleTodo").WithSummary("Check or uncheck a public todo").WithTodoChange();
 		common.MapDelete("/{id:guid}", (Guid id, ITodoService todos) => Delete(todos, id, ITodoService.PublicUser)).WithName("deleteTodo").WithSummary("Delete a public todo").WithTodoDeletion();
 
-		var user = app.MapGroup("/api/todo/user").WithTags("Todo").RequireAuthorization().ProducesProblem(StatusCodes.Status401Unauthorized);
+		var user = app.MapGroup("/api/todo/user").AddEndpointFilterFactory((_, next) => TodoHub.Notify(true, next)).WithTags("Todo").RequireAuthorization().ProducesProblem(StatusCodes.Status401Unauthorized);
 
 		user.MapGet("/", (ClaimsPrincipal principal, ITodoService todos) => GetAll(todos, principal.GetUserName())).WithName("getUserTodos").WithSummary("Todos of the connected user");
 		user.MapPost("/", (AddTodoRequest request, ClaimsPrincipal principal, ITodoService todos) => Add(todos, request, principal.GetUserName())).WithName("addUserTodo")

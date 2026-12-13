@@ -1,4 +1,4 @@
-﻿using Elyspio.Utils.Telemetry;
+using Elyspio.Utils.Telemetry;
 using Elyspio.Utils.Telemetry.MongoDB.Extensions;
 using Elyspio.Utils.Telemetry.Redis.Extensions;
 using Example.Api.Abstractions.Interfaces.Injections;
@@ -44,11 +44,12 @@ public sealed class AppBuilder
 		builder.AddModule<RestAdapterModule>();
 
 		builder.AddAppCache();
+		builder.AddBackgroundJobs();
 		builder.AddAppAuthentication();
 
 		builder.Services
 			.AddAppApi()
-			.AddAppSignalR()
+			.AddAppSignalR(builder.Configuration)
 			.AddAppOpenApi()
 			.SetupCors(builder.Configuration);
 

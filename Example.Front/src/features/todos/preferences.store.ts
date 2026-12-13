@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { Board } from "@/core/todos/useBoard";
+import type { Board } from "@/features/todos/queries/useBoard";
 
 /**
  * Client state shared across the app (Zustand), persisted in localStorage.
@@ -19,7 +19,7 @@ export const usePreferences = create<PreferencesState>()(
 			toggleHideCompleted: (board) => set((state) => ({ hideCompleted: { ...state.hideCompleted, [board]: !state.hideCompleted[board] } })),
 		}),
 		{
-			name: "example.preferences",
+			name: window.example?.config.environment ? "example.preferences." + window.example.config.environment : "example.preferences",
 			storage: createJSONStorage(() => localStorage),
 			partialize: (state) => ({ hideCompleted: state.hideCompleted }),
 		}
