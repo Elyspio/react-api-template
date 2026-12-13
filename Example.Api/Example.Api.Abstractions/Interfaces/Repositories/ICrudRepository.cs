@@ -1,5 +1,4 @@
 ﻿using Example.Api.Abstractions.Interfaces.Business;
-using MongoDB.Bson;
 
 namespace Example.Api.Abstractions.Interfaces.Repositories;
 
@@ -23,7 +22,7 @@ public interface ICrudRepository<TEntity, in TBase> where TEntity : IEntity
 	/// <param name="id"></param>
 	/// <param name="base"></param>
 	/// <returns>The TEntity that was added.</returns>
-	public Task<TEntity> Replace(ObjectId id, TBase @base);
+	public Task<TEntity> Replace(Guid id, TBase @base);
 
 	/// <summary>
 	///     Fetches all entity in the repository.
@@ -36,12 +35,12 @@ public interface ICrudRepository<TEntity, in TBase> where TEntity : IEntity
 	/// </summary>
 	/// <param name="id">The identifier of the connection.</param>
 	/// <returns>A Task representing the asynchronous operation.</returns>
-	public Task Delete(ObjectId id);
+	public Task Delete(Guid id);
 
 	/// <summary>
 	///     Fetches a specific entity by id.
 	/// </summary>
 	/// <param name="id">The identifier of the connection.</param>
 	/// <returns>The TEntity with the specified id.</returns>
-	public Task<TEntity?> GetById(ObjectId id);
+	public Task<TEntity?> GetById(Guid id);
 }

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: react-api-template
+description: Blue/green ASP.NET Core and React rollout with Hangfire embedded in active API pods
+type: application
+version: 0.2.0

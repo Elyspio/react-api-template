@@ -1,0 +1,7 @@
+# argo/argo-rollouts 2.44.0, installed in the managed namespace.
+clusterInstall: false
+createClusterAggregateRoles: false
+installCRDs: true
+keepCRDs: true
+dashboard:
+  enabled: false

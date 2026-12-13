@@ -1,5 +1,4 @@
 ﻿using Example.Api.Abstractions.Common.Assemblers;
-using Example.Api.Abstractions.Common.Extensions;
 using Example.Api.Abstractions.Models.Entities;
 using Example.Api.Abstractions.Models.Transports;
 
@@ -12,7 +11,7 @@ public class TodoAssembler : BaseAssembler<Todo, TodoEntity>
 		return new Todo
 		{
 			Checked = obj.Checked,
-			Id = obj.Id.AsGuid(),
+			Id = obj.Id,
 			Label = obj.Label,
 			User = obj.User
 		};
@@ -23,7 +22,7 @@ public class TodoAssembler : BaseAssembler<Todo, TodoEntity>
 		return new TodoEntity
 		{
 			Checked = obj.Checked,
-			Id = obj.Id.AsObjectId(),
+			Id = obj.Id,
 			Label = obj.Label,
 			User = obj.User
 		};

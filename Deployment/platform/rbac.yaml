@@ -1,0 +1,38 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  namespace: prod
+  name: argocd-demo
+rules:
+  - apiGroups: ["", apps, argoproj.io, networking.k8s.io, policy, discovery.k8s.io, traefik.io]
+    resources: [pods, endpoints, endpointslices, events, replicasets, services, ingresses, rollouts, poddisruptionbudgets, middlewares, ingressroutes, deployments, statefulsets, persistentvolumeclaims, configmaps]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [services]
+    verbs: [create, update, patch, delete]
+  - apiGroups: [argoproj.io]
+    resources: [rollouts]
+    verbs: [create, update, patch, delete]
+  - apiGroups: [networking.k8s.io]
+    resources: [ingresses]
+    verbs: [create, update, patch, delete]
+  - apiGroups: [policy]
+    resources: [poddisruptionbudgets]
+    verbs: [create, update, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  namespace: prod
+  name: argocd-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: argocd-demo
+subjects:
+  - kind: ServiceAccount
+    name: argocd-application-controller
+    namespace: argocd
+  - kind: ServiceAccount
+    name: argocd-server
+    namespace: argocd

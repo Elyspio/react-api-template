@@ -1,0 +1,39 @@
+# Adapt the project, repository and branch in your infrastructure repository.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: react-api-template
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prod
+  source:
+    repoURL: https://forgejo.example.invalid/owner/react-api-template.git
+    targetRevision: main
+    path: Deployment/helm
+    helm:
+      releaseName: react-api-template
+      valueFiles:
+        - ../environments/prod/values.yaml
+        - ../environments/prod/release.json
+      parameters:
+        - name: requireSite
+          value: "true"
+  # Argo Rollouts owns these two selectors while revisions coexist.
+  ignoreDifferences:
+    - group: ""
+      kind: Service
+      name: react-api-template-active
+      jsonPointers: [/spec/selector/rollouts-pod-template-hash]
+    - group: ""
+      kind: Service
+      name: react-api-template-preview
+      jsonPointers: [/spec/selector/rollouts-pod-template-hash]
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: false
+    syncOptions:
+      - RespectIgnoreDifferences=true

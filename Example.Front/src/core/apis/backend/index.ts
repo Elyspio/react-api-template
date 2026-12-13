@@ -1,13 +1,12 @@
-import { getAccessToken } from "@/core/auth/token.store";
+import { getAccessToken } from "@/infrastructure/auth/token.store";
 import { client } from "./generated/client.gen";
 
 /**
  * Points the generated SDK at the API and authenticates its requests with the OIDC access token.
  * Generated code lives in ./generated (`pnpm refresh-api`), never edit it by hand.
  */
-client.setConfig({
-	baseUrl: import.meta.env.VITE_API_BASE_URL || window.example.config.endpoints.core,
-});
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || window.example.config.endpoints.core;
+client.setConfig({ baseUrl: apiBaseUrl });
 
 client.interceptors.request.use((request) => {
 	const accessToken = getAccessToken();

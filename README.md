@@ -16,6 +16,20 @@ This repository is designed to bootstrap a production-minded app quickly, with a
 - Typed TypeScript SDK and TanStack Query options generated from the OpenAPI document (`@hey-api/openapi-ts`)
 - Integration tests on real MongoDB and Redis containers
 
+## Architecture notes (French)
+
+- [Workers, scheduling, brokers and ntfy on Kubernetes](docs/traitements-distribues.md)
+- [SignalR, SSE and reliable catch-up for messaging](docs/temps-reel.md)
+- [C# 15 unions and discriminated transport DTOs](docs/unions-et-dto.md)
+
+[Interactive Blue/Green guide](docs/helm-manuel.html) · [Deployment runbook](docs/helm-manuel.md)
+
+Run `./Deployment/Test-Deployment.ps1` for offline checks. The Helm chart targets only `prod`. Set the shared hostname, registry and Keycloak URL in [site values](Deployment/environments/prod/values.yaml). Review the [Argo CD application](Deployment/argocd/application.yaml) and follow the runbook before the first sync. Argo Rollouts immediately activates the first release. Only subsequent revisions pause for approval.
+
+Forgejo builds, tests and scans the combined image. In the private delivery repository, `./Deployment/Deploy.ps1 -Action Candidate -Tag 2026.12.13.1430` prepares a Git change after bootstrap. Push the reviewed release file to let Argo CD sync. Only LAN/VPN traffic goes through HAProxy to preview. Promote with the Rollouts plugin after validation. Hangfire runs inside active API pods when enabled by appsettings. The authenticated SignalR hub at `/api/hubs/todos` uses Redis for cross-instance delivery.
+
+The API and application contracts use Guid. The Mongo adapter preserves the existing ObjectId storage and public URLs for todos. New entity types need their own ID mapping inside the adapter.
+
 ## Stack
 
 | Layer | Tech |
@@ -27,14 +41,20 @@ This repository is designed to bootstrap a production-minded app quickly, with a
 | Resilience | Microsoft.Extensions.Http.Resilience (Polly 8 pipelines) |
 | Tests | xUnit v3 (Microsoft.Testing.Platform), Shouldly, Testcontainers |
 | Orchestration | Aspire 17 AppHost |
-| Build/Deploy | Docker Buildx + Docker Compose |
+| Background processing | Hangfire.AspNetCore and Hangfire.Mongo |
+| Real-time | SignalR, Redis, TanStack Query |
+| Build/Deploy | Manual .NET SDK container publishing, Helm / Argo CD / Argo Rollouts / HAProxy / Traefik or Docker Compose |
 
 ## Monorepo Structure
 
 ```text
 .
 |- Example.Front/          # React application
-|  |- src/
+|  |- src/app/             # Application shell, routes, theme and query client
+|  |- src/features/        # Todos (queries, preferences, validation, UI) and joke
+|  |- src/shared/          # Reusable components and hooks
+|  |- src/infrastructure/  # OIDC configuration and token access
+|  |- src/core/apis/       # Generated client and HTTP configuration
 |  |- public/conf.js       # Runtime frontend config (API + OIDC)
 |  `- scripts/refresh-api.ts
 |
@@ -162,6 +182,8 @@ Requires Docker (MongoDB and Redis containers). Keycloak and JokeAPI are replace
 From `Example.Front/`:
 
 - `pnpm dev` - start the Vite dev server
+- `pnpm test` - run component and validation tests with Vitest, Testing Library and MSW
+- `pnpm run test:e2e` - build and test in Chromium with a simulated OIDC session and API responses. Install the browser once with `pnpm exec playwright install chromium --only-shell`
 - `pnpm build` - production build
 - `pnpm preview` - serve the production build
 - `pnpm check` - format check + lint + type check (`vp check`, `vp check --fix` to fix)
@@ -171,14 +193,7 @@ From `Example.Front/`:
 
 ## Deployment
 
-Deployment example (Traefik-oriented) is under:
-
-- `Deployment/environments/prod/docker-compose.yml`
-
-Runtime overrides are mounted from:
-
-- `Deployment/environments/prod/config/front/conf.js`
-- `Deployment/environments/prod/config/back/appsettings.docker.json`
+See the [interactive deployment guide](docs/helm-manuel.html) or the [runbook](docs/helm-manuel.md). The demo uses a single Kubernetes namespace for the application, Keycloak SSO, Helm, Forgejo and Argo Rollouts. The production overlay targets the real demo. Replace the site and repository settings for a new application.
 
 ## Requirements
 

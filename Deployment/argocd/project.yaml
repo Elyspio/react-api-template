@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: demo
+  namespace: argocd
+spec:
+  sourceRepos:
+    - ssh://git@git.dev.elylan:2222/elyspio/react-api-demo.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: prod
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - { group: "", kind: Service }
+    - { group: networking.k8s.io, kind: Ingress }
+    - { group: argoproj.io, kind: Rollout }
+    - { group: policy, kind: PodDisruptionBudget }

@@ -1,0 +1,88 @@
+name: Validate and package application
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'Deployment/environments/prod/release.json'
+      - 'Deployment/platform/**'
+      - 'Deployment/argocd/**'
+      - 'Deployment/network/**'
+      - 'docs/**'
+      - 'README.md'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: demo-k3s
+    env:
+      CI: "true"
+      TEST_MONGO_URL: mongodb://127.0.0.1:27017/template_ci
+      TEST_REDIS_URL: 127.0.0.1:6379
+    steps:
+      - uses: https://data.forgejo.org/actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Date the release in UTC
+        run: |
+          echo "RELEASE_TAG=$(date -u +%Y.%m.%d.%H%M)" >> "$GITHUB_ENV"
+      - name: Start isolated MongoDB and Redis as the job user
+        run: |
+          mkdir -p /tmp/mongo-ci
+          redis-server --bind 127.0.0.1 --daemonize yes --save "" --dir /tmp
+          mongod --dbpath /tmp/mongo-ci --bind_ip 127.0.0.1 --wiredTigerCacheSizeGB 0.3 --fork --logpath /tmp/mongo-ci.log
+      - name: Validate Helm chart
+        run: |
+          helm lint Deployment/helm --namespace prod --strict --set-string image.tag="$RELEASE_TAG"
+          helm template react-api-template Deployment/helm -n prod --set-string image.tag="$RELEASE_TAG" >/dev/null
+      - name: API, Hangfire and SignalR integration tests
+        run: |
+          dotnet build Example.slnx -c Release
+          dotnet test --solution Example.slnx -c Release --no-build
+      - name: React and SignalR browser tests
+        working-directory: Example.Front
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run check
+          pnpm run test
+          pnpm run test:e2e
+      - name: Verify combined container without a Docker socket
+        run: |
+          dotnet publish Example.Api/Example.Api.Web -c Release --os linux --arch x64 /t:PublishContainer \
+            -p:IncludeFrontend=true -p:ContainerRepository=elyspio/react-api-demo \
+            -p:ContainerImageTag="$RELEASE_TAG" -p:ContainerArchiveOutputPath=/tmp/application.tar.gz
+      - name: Production startup and protected hub
+        run: bash Deployment/ci/smoke.sh
+      - name: Trivy source, container, Helm and SBOM
+        run: |
+          node --test Deployment/ci/policy.test.mjs
+          bash Deployment/ci/review.sh
+      - name: Retain sanitized findings and SBOM
+        if: always()
+        uses: https://data.forgejo.org/actions/upload-artifact@ff15f0306b3f739f7b6fd43fb5d26cd321bd4de5
+        with:
+          name: security-${{ github.sha }}
+          path: /tmp/review-reports/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Publish the scanned archive
+        shell: bash
+        if: success() && github.ref == 'refs/heads/main'
+        env:
+          REGISTRY_USER: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          sha256sum --check /tmp/review-reports/application.sha256
+          export REGCTL_CONFIG="$(mktemp -d)/config.json"
+          trap 'rm -f "$REGCTL_CONFIG" && rmdir "$(dirname "$REGCTL_CONFIG")"' EXIT
+          printf '%s' "$REGISTRY_PASSWORD" | regctl registry login registry.elylan -u "$REGISTRY_USER" --pass-stdin
+          image="registry.elylan/elyspio/react-api-demo:$RELEASE_TAG"
+          if regctl manifest head "$image" > /dev/null 2>/tmp/tag-check; then
+            echo "Tag $RELEASE_TAG already published"
+            exit 1
+          fi
+          grep -Eqi 'not found|manifest unknown|404|manifest_unknown' /tmp/tag-check
+          regctl image import "$image" /tmp/application.tar.gz
+          digest=$(regctl image digest "$image")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "Registry digest $digest for tag $RELEASE_TAG"

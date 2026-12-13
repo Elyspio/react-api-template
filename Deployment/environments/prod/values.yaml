@@ -1,0 +1,13 @@
+image:
+  repository: registry.elylan/elyspio/react-api-demo
+ingress:
+  host: demo.elyspio.fr
+  previewAddress: 10.0.1.124
+  proxySourceCidr: 10.0.0.20/32
+requireLogin: true
+keycloak:
+  url: https://auth.elyspio.fr
+  realm: apps
+  clientId: a-react-api-demo
+  audience: react-api-demo-api
+otelEndpoint: http://collector-telemetry-service.telemetry.svc.cluster.local:4318

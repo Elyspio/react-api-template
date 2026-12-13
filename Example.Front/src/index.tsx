@@ -8,12 +8,12 @@ import { BrowserRouter } from "react-router";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import "@apis/backend";
-import { getUrlColorScheme, theme } from "./config/theme";
-import { oidcConfig } from "./core/auth/oidc";
-import { queryClient } from "./core/query/queryClient";
+import { getUrlColorScheme, theme } from "./app/theme";
+import { oidcConfig } from "./infrastructure/auth/oidc";
+import { queryClient } from "./app/query/queryClient";
 import "./index.scss";
 import "./types/global";
-import { AppRouter } from "./view/router/AppRouter";
+import { AppRouter } from "./app/router/AppRouter";
 
 const browserBaseName = import.meta.env.BASE_URL === "/" ? "/" : import.meta.env.BASE_URL?.replace(/\/$/, "");
 

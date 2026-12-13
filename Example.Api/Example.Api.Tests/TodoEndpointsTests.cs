@@ -3,14 +3,38 @@ using System.Net.Http.Json;
 using Example.Api.Abstractions.Models.Transports;
 using Example.Api.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Bson;
+using MongoDB.Driver;
 
 [assembly: AssemblyFixture(typeof(ApiFactory))]
 
 namespace Example.Api.Tests;
 
+[Collection("Todo boards")]
 public sealed class TodoEndpointsTests(ApiFactory factory)
 {
 	private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+	[Fact]
+	public async Task Legacy_ids_keep_their_urls_without_aliasing_other_guids()
+	{
+		var client = factory.CreateClient();
+		var collection = factory.Services.GetRequiredService<IMongoDatabase>().GetCollection<BsonDocument>("Todo");
+		var id = ObjectId.GenerateNewId();
+		await collection.InsertOneAsync(new BsonDocument
+		{
+			{ "_id", id }, { "user", "public" }, { "label", "legacy" }, { "checked", false }
+		}, cancellationToken: Ct);
+
+		var legacy = new Guid([.. id.ToByteArray(), 5, 5, 5, 5]);
+		var other = new Guid([.. id.ToByteArray(), 5, 5, 5, 6]);
+		(await client.DeleteAsync($"/api/todo/{other}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
+		var response = await client.PutAsync($"/api/todo/{legacy}/toggle", null, Ct);
+		response.StatusCode.ShouldBe(HttpStatusCode.OK);
+		(await response.Content.ReadFromJsonAsync<Todo>(Ct))!.Id.ShouldBe(legacy);
+		(await client.DeleteAsync($"/api/todo/{legacy}", Ct)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+	}
 
 	[Fact]
 	public async Task Public_todo_can_be_added_toggled_and_deleted()
@@ -22,6 +46,7 @@ public sealed class TodoEndpointsTests(ApiFactory factory)
 		created.StatusCode.ShouldBe(HttpStatusCode.Created);
 		var todo = (await created.Content.ReadFromJsonAsync<Todo>(Ct))!;
 		todo.Label.ShouldBe(label);
+		todo.Id.ToByteArray()[12..].ShouldBe(new byte[] { 5, 5, 5, 5 });
 		todo.User.ShouldBe("public");
 		todo.Checked.ShouldBeFalse();
 
@@ -31,6 +56,11 @@ public sealed class TodoEndpointsTests(ApiFactory factory)
 		var toggled = await client.PutAsync($"/api/todo/{todo.Id}/toggle", null, Ct);
 		toggled.StatusCode.ShouldBe(HttpStatusCode.OK);
 		(await toggled.Content.ReadFromJsonAsync<Todo>(Ct))!.Checked.ShouldBeTrue();
+
+		var concurrent = await Task.WhenAll(Enumerable.Range(0, 4)
+			.Select(_ => client.PutAsync($"/api/todo/{todo.Id}/toggle", null, Ct)));
+		var results = await Task.WhenAll(concurrent.Select(r => r.Content.ReadFromJsonAsync<Todo>(Ct)));
+		results.Count(result => result!.Checked).ShouldBe(2);
 
 		var deleted = await client.DeleteAsync($"/api/todo/{todo.Id}", Ct);
 		deleted.StatusCode.ShouldBe(HttpStatusCode.NoContent);

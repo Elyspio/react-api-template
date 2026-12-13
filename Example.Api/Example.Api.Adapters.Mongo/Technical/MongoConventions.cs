@@ -1,3 +1,4 @@
+using Example.Api.Abstractions.Models.Entities;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Conventions;
@@ -25,6 +26,13 @@ public static class MongoConventions
 			new IgnoreIfNullConvention(true)
 		};
 		ConventionRegistry.Register("AppConventions", pack, _ => true);
+		BsonClassMap.RegisterClassMap<TodoEntity>(map =>
+		{
+			map.AutoMap();
+			map.MapIdMember(todo => todo.Id)
+				.SetSerializer(TodoIdSerializer.Generator)
+				.SetIdGenerator(TodoIdSerializer.Generator);
+		});
 		BsonSerializer.RegisterSerializationProvider(new EnumAsStringSerializationProvider());
 	}
 }

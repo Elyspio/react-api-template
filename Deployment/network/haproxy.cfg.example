@@ -1,0 +1,10 @@
+# Add to the existing https frontend after TLS termination.
+# Reuse the existing elylan_net source ACL, X-Forwarded-Proto rule and kube backend.
+    acl host_demo_elyspio_fr hdr(host) -i demo.elyspio.fr demo.elyspio.fr:443
+    use_backend demo_preview if host_demo_elyspio_fr elylan_net
+    use_backend kube if host_demo_elyspio_fr
+
+backend demo_preview
+    mode http
+    timeout tunnel 1h
+    server demo-private 10.0.1.124:8444 check

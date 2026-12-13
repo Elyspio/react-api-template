@@ -1,11 +1,9 @@
 using Elyspio.Utils.Telemetry;
-using Example.Api.Abstractions.Common.Extensions;
 using Example.Api.Abstractions.Interfaces.Repositories;
 using Example.Api.Abstractions.Models.Base;
 using Example.Api.Abstractions.Models.Entities;
 using Example.Api.Adapters.Mongo.Repositories.Base;
 using Microsoft.Extensions.Logging;
-using MongoDB.Bson;
 using MongoDB.Driver;
 using MongoDB.Driver.Linq;
 
@@ -42,33 +40,21 @@ internal class TodoRepository(IMongoDatabase database, ILogger<BaseRepository<To
 	{
 		using var trace = Logger.Trace($"{Log.F(id)} {Log.F(user)}");
 
-		var entity = await EntityCollection.AsQueryable().FirstOrDefaultAsync(todo => todo.User == user && todo.Id == id.AsObjectId());
-		if (entity is null) return null;
-
-		entity.Checked = !entity.Checked;
-
-		await EntityCollection.FindOneAndReplaceAsync(e => e.Id == id.AsObjectId(), entity);
-
-		return entity;
+		var update = Builders<TodoEntity>.Update.Pipeline(
+			new MongoDB.Bson.BsonDocument[] { MongoDB.Bson.BsonDocument.Parse("""{ "$set": { "checked": { "$not": ["$checked"] } } }""") });
+		return await EntityCollection.FindOneAndUpdateAsync(
+			todo => todo.User == user && todo.Id == id, update,
+			new FindOneAndUpdateOptions<TodoEntity> { ReturnDocument = ReturnDocument.After });
 	}
 
 	public async Task<bool> Delete(Guid id, string user)
 	{
 		using var trace = Logger.Trace($"{Log.F(id)} {Log.F(user)}");
 
-		var result = await EntityCollection.DeleteOneAsync(todo => todo.User == user && todo.Id == id.AsObjectId());
+		var result = await EntityCollection.DeleteOneAsync(todo => todo.User == user && todo.Id == id);
 
 		trace.Exit($"{Log.F(result.DeletedCount)}");
 
 		return result.DeletedCount > 0;
-	}
-
-	public async Task<bool> Own(ObjectId id, string user)
-	{
-		using var trace = Logger.Trace($"{Log.F(id)} {Log.F(user)}");
-
-		var todo = await GetById(id);
-
-		return todo?.User == user;
 	}
 }

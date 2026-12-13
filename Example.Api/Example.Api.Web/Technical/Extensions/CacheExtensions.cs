@@ -21,7 +21,7 @@ public static class CacheExtensions
 		builder.AddRedisClient(RedisConnectionName, settings => settings.DisableTracing = true);
 
 		builder.Services.AddFusionCache()
-			.WithOptions(options => options.CacheKeyPrefix = "react-api-template:")
+			.WithOptions(options => options.CacheKeyPrefix = builder.Configuration["Cache:KeyPrefix"] ?? "react-api-template:")
 			.WithSerializer(new FusionCacheSystemTextJsonSerializer(new JsonSerializerOptions(JsonSerializerDefaults.Web) { IncludeFields = true }))
 			.WithDistributedCache(sp => new RedisCache(new RedisCacheOptions
 			{

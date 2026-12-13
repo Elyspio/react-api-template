@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-runner
+  namespace: demo-ci
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app: demo-runner }
+  template:
+    metadata:
+      labels: { app: demo-runner }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets: [{name: regcred}]
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: runner
+          image: registry.elylan/elyspio/forgejo-ci-react-api:11.0.101-5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+          # A new container filesystem for every job. No socket or shared checkout.
+          command: [bash, -ec]
+          args:
+            - |
+              cp /identity/.runner .runner
+              printf 'cache:\n  enabled: false\nrunner:\n  timeout: 40m\n  labels: ["demo-k3s:host"]\n' > runner.yml
+              exec forgejo-runner --config runner.yml one-job --wait
+          volumeMounts:
+            - {name: identity, mountPath: /identity, readOnly: true}
+            - {name: shm, mountPath: /dev/shm}
+          resources:
+            requests: {cpu: 300m, memory: 512Mi}
+            limits: {cpu: "3", memory: 5Gi, ephemeral-storage: 10Gi}
+      volumes:
+        - name: identity
+          secret: {secretName: runner}
+        - name: shm
+          emptyDir: {medium: Memory, sizeLimit: 256Mi}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: runner
+  namespace: demo-ci
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+      # Allow the certificate revocation checks performed during package restore.
+      ports: [{port: 443, protocol: TCP}, {port: 80, protocol: TCP}]
+    - to:
+        - ipBlock: {cidr: 10.0.0.20/32}
+        - ipBlock: {cidr: 10.0.1.120/32}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: proxy}}
+          podSelector: {matchLabels: {app: traefik}}
+      ports: [{port: 443, protocol: TCP}]

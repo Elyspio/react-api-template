@@ -1,0 +1,211 @@
+{{- $name := .Release.Name -}}
+{{- $env := .Release.Namespace -}}
+{{- if ne $env "prod" -}}
+{{- fail "Use namespace prod" -}}
+{{- end -}}
+{{- if .Values.image.digest -}}
+{{- fail "Remove image.digest and provide a dated image.tag" -}}
+{{- end -}}
+{{- $tag := required "Supply image.tag (yyyy.MM.dd.HHmm)" .Values.image.tag -}}
+{{- if not (regexMatch "^[0-9]{4}[.](0[1-9]|1[0-2])[.](0[1-9]|[12][0-9]|3[01])[.]([01][0-9]|2[0-3])[0-5][0-9]$" $tag) -}}
+{{- fail "Expected image.tag in yyyy.MM.dd.HHmm format" -}}
+{{- end -}}
+{{- if not (regexMatch "^[a-z0-9][a-z0-9.:-]*(/[a-z0-9._-]+)+$" .Values.image.repository) -}}
+{{- fail "Specify the registry and repository without a tag or digest" -}}
+{{- end -}}
+{{- $kc := .Values.keycloak -}}
+{{- $url := trimSuffix "/" $kc.url -}}
+{{- if not (hasPrefix "https://" $url) -}}
+{{- fail "Provide an HTTPS Keycloak URL" -}}
+{{- end -}}
+{{- $host := required "Set ingress.host to the application hostname" .Values.ingress.host -}}
+{{- if and .Values.requireSite (or (contains ".invalid" $host) (contains ".invalid" $url)) -}}
+{{- fail "Configure ingress.host and keycloak.url for this installation" -}}
+{{- end -}}
+{{- $origin := printf "https://%s" $host -}}
+
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  namespace: {{ $env | quote }}
+  name: {{ $name }}
+spec:
+  replicas: {{ $.Values.replicaCount }}
+  strategy:
+    blueGreen:
+      activeService: {{ $name }}-active
+      previewService: {{ $name }}-preview
+      autoPromotionEnabled: false
+      previewReplicaCount: 1
+      activeMetadata:
+        labels: { rollout-role: active }
+      previewMetadata:
+        labels: { rollout-role: preview }
+      scaleDownDelaySeconds: 60
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $name | quote }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ $name | quote }}
+        app.kubernetes.io/component: web
+        app.kubernetes.io/version: {{ $tag | quote }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      topologySpreadConstraints:
+        - topologyKey: kubernetes.io/hostname
+          maxSkew: 1
+          whenUnsatisfiable: ScheduleAnyway
+          matchLabelKeys: [rollouts-pod-template-hash]
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: {{ $name | quote }}
+              app.kubernetes.io/component: web
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . | quote }}
+        {{- end }}
+      {{- end }}
+      containers:
+        - name: web
+          image: "{{ $.Values.image.repository }}:{{ $tag }}"
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          ports:
+            - { name: http, containerPort: 8080 }
+          envFrom:
+            - secretRef: { name: {{ $.Values.existingSecret | quote }} }
+          env:
+            - { name: ASPNETCORE_HTTP_PORTS, value: "8080" }
+            - { name: Keycloak__Realm, value: {{ $kc.realm | quote }} }
+            - { name: Keycloak__Audience, value: {{ $kc.audience | quote }} }
+            - { name: services__keycloak__https__0, value: {{ $url | quote }} }
+            - { name: Cors__AllowedOrigins__0, value: {{ $origin | quote }} }
+            - { name: Cache__KeyPrefix, value: {{ printf "%s:%s:cache:" $.Release.Namespace $name | quote }} }
+            - { name: SignalR__ChannelPrefix, value: {{ printf "%s:%s:signalr" $.Release.Namespace $name | quote }} }
+            - { name: Authentication__RequireLogin, value: {{ $.Values.requireLogin | quote }} }
+            - { name: Hangfire__RoleFile, value: /var/run/rollout/role }
+            {{- if ne $.Values.hangfire.runServer nil }}
+            - { name: Hangfire__RunServer, value: {{ $.Values.hangfire.runServer | quote }} }
+            {{- end }}
+            - { name: Frontend__Version, value: {{ $tag | quote }} }
+            - { name: Frontend__ClientId, value: {{ $kc.clientId | quote }} }
+            - { name: Hangfire__WorkerCount, value: {{ $.Values.hangfire.workerCount | quote }} }
+            - { name: OTEL_SERVICE_NAME, value: {{ printf "%s-%s-%s" $name $env "web" | quote }} }
+            - { name: OTEL_RESOURCE_ATTRIBUTES, value: {{ printf "service.version=%s,deployment.environment.name=prod" $tag | quote }} }
+            {{- if $.Values.otelEndpoint }}
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: {{ $.Values.otelEndpoint | quote }} }
+            {{- end }}
+          lifecycle:
+            preStop:
+              sleep: { seconds: 10 }
+          startupProbe:
+            httpGet: { path: /alive, port: http }
+            periodSeconds: 3
+            failureThreshold: 40
+          livenessProbe:
+            httpGet: { path: /alive, port: http }
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            timeoutSeconds: 5
+          resources: {{ toYaml $.Values.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: role, mountPath: /var/run/rollout, readOnly: true }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 128Mi }
+        - name: role
+          downwardAPI:
+            items:
+              - path: role
+                fieldRef:
+                  fieldPath: "metadata.labels['rollout-role']"
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  namespace: {{ $env | quote }}
+  name: {{ $name }}-active
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ $name | quote }}
+      app.kubernetes.io/component: web
+      rollout-role: active
+{{- range $lane := list "active" "preview" }}
+{{- $service := printf "%s-%s" $name $lane }}
+{{- $direct := and (eq $lane "preview") (not (empty $.Values.ingress.previewAddress)) }}
+{{- $entry := ternary "webbeta" "websecure" (eq $lane "preview") }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  namespace: {{ $.Release.Namespace | quote }}
+  name: {{ $service }}
+  annotations:
+    {{- if $direct }}
+    metallb.io/loadBalancerIPs: {{ $.Values.ingress.previewAddress | quote }}
+    {{- else }}
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.name: {{ printf "%s-%s" $service $env | quote }}
+    traefik.ingress.kubernetes.io/service.sticky.cookie.httponly: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.secure: "true"
+    {{- end }}
+spec:
+  {{- if $direct }}
+  type: LoadBalancer
+  allocateLoadBalancerNodePorts: false
+  externalTrafficPolicy: Local
+  loadBalancerSourceRanges:
+    - {{ required "Set ingress.proxySourceCidr to the trusted HAProxy source" $.Values.ingress.proxySourceCidr | quote }}
+  sessionAffinity: ClientIP
+  {{- end }}
+  selector:
+    app.kubernetes.io/instance: {{ $name | quote }}
+    app.kubernetes.io/component: web
+  ports:
+    - { port: {{ ternary 8444 80 $direct }}, targetPort: http }
+{{- if not $direct }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  namespace: {{ $.Release.Namespace | quote }}
+  name: {{ $service }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: {{ $entry | quote }}
+    {{- if $.Values.ingress.tls }}
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    {{- end }}
+spec:
+  ingressClassName: {{ $.Values.ingress.className | quote }}
+  {{- if and $.Values.ingress.tls $.Values.ingress.tlsSecret }}
+  tls:
+    - hosts: [{{ $host | quote }}]
+      secretName: {{ $.Values.ingress.tlsSecret | quote }}
+  {{- end }}
+  rules:
+    - host: {{ $host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $service }}
+                port: { number: 80 }
+{{- end }}
+{{- end }}
