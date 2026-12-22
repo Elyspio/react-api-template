@@ -169,8 +169,11 @@ spec:
   type: LoadBalancer
   allocateLoadBalancerNodePorts: false
   externalTrafficPolicy: Local
+  {{- if not $.Values.ingress.proxySourceCidrs }}{{ fail "Set ingress.proxySourceCidrs to the trusted HAProxy sources" }}{{ end }}
   loadBalancerSourceRanges:
-    - {{ required "Set ingress.proxySourceCidr to the trusted HAProxy source" $.Values.ingress.proxySourceCidr | quote }}
+    {{- range $.Values.ingress.proxySourceCidrs }}
+    - {{ required "Empty entry in ingress.proxySourceCidrs" . | quote }}
+    {{- end }}
   sessionAffinity: ClientIP
   {{- end }}
   selector:

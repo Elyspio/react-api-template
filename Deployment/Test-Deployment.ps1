@@ -10,10 +10,10 @@ $tags = @('--set-string', "image.tag=$candidate")
 helm lint $chart --strict --namespace apps @tags
 if ($LASTEXITCODE) { throw 'Helm lint failed.' }
 
-$direct = helm template sample $chart -n apps @tags --set ingress.previewAddress=192.0.2.124 --set ingress.proxySourceCidr=192.0.2.20/32
+$direct = helm template sample $chart -n apps @tags --set ingress.previewAddress=192.0.2.124 --set 'ingress.proxySourceCidrs={192.0.2.20/32,192.0.2.201/32}'
 if ($LASTEXITCODE -or ($direct -match '^kind: Ingress$').Count -ne 1 -or
     !($direct -join "`n").Contains('allocateLoadBalancerNodePorts: false') -or
-    !($direct -join "`n").Contains('192.0.2.20/32')) { throw 'Private route is not restricted to the proxy.' }
+    !($direct -join "`n").Contains('192.0.2.20/32') -or !($direct -join "`n").Contains('192.0.2.201/32')) { throw 'Private route is not restricted to the proxy.' }
 helm template sample $chart -n apps @tags --set ingress.previewAddress=192.0.2.124 2>&1 | Out-Null
 if (!$LASTEXITCODE) { throw 'Accepted a private route with no proxy filter.' }
 

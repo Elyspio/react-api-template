@@ -14,7 +14,8 @@ ingress:
   className: traefik
   # Optional private MetalLB address instead of a second Traefik entrypoint.
   previewAddress: ""
-  proxySourceCidr: ""
+  # Real address of every HAProxy node, not their shared VIP: connections leave from the node address.
+  proxySourceCidrs: []
   # HAProxy terminates HTTPS. Set true only for HTTPS to Traefik.
   tls: false
   tlsSecret: ""
