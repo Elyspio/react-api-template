@@ -16,6 +16,8 @@
 		<PackageVersion Include="Aspire.Hosting.Keycloak" Version="$(AspireKeycloakVersion)" />
 		<PackageVersion Include="Aspire.Hosting.MongoDB" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.Hosting.Redis" Version="$(AspireVersion)" />
+		<!-- Transitive of Aspire.Hosting: 18.1.0 is affected by CVE-2026-142212. -->
+		<PackageVersion Include="YamlDotNet" Version="18.1.2" />
 		<PackageVersion Include="Aspire.Keycloak.Authentication" Version="$(AspireKeycloakVersion)" />
 		<PackageVersion Include="Aspire.MongoDB.Driver" Version="$(AspireVersion)" />
 		<PackageVersion Include="Aspire.StackExchange.Redis" Version="$(AspireVersion)" />
