@@ -67,13 +67,23 @@ internal static class BackgroundJobs
 					}
 					else if (!active && server is not null)
 					{
-						server.Dispose();
+						Stop(server);
 						server = null;
 						logger.LogInformation("Embedded Hangfire server stopped");
 					}
 				} while (await timer.WaitForNextTickAsync(stoppingToken));
 			}
-			finally { server?.Dispose(); }
+			finally { if (server is not null) Stop(server); }
+		}
+
+		// Dispose alone waits without limit, for example when MongoDB does not answer.
+		// Hangfire gives the running jobs 15 s (ShutdownTimeout), then needs a moment to unregister the server.
+		private void Stop(BackgroundJobServer server)
+		{
+			server.SendStop();
+			if (!server.WaitForShutdown(TimeSpan.FromSeconds(16)))
+				logger.LogWarning("Hangfire server still blocked after 16 s, stopping without it");
+			server.Dispose();
 		}
 	}
 }
