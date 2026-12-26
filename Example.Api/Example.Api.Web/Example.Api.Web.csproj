@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
-		<ContainerBaseImage Condition="'$(RuntimeIdentifier)' == 'linux-x64'">mcr.microsoft.com/dotnet/aspnet:11.0-azurelinux3.0-distroless-extra</ContainerBaseImage>
+		<ContainerBaseImage Condition="'$(RuntimeIdentifier)' == 'linux-x64'">mcr.microsoft.com/dotnet/aspnet:11.0-azurelinux4.0-distroless-extra</ContainerBaseImage>
 		<UserSecretsId>f60c5c41-cfe1-4a57-ae16-b1f4a799afdd</UserSecretsId>
 		<DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
 		<!-- XML comments flow into the OpenAPI document (summaries, descriptions) -->
